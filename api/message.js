@@ -32,7 +32,8 @@ export async function POST(request) {
   const m = await conv.add(c.id, 'customer', text);
   await conv.patch(c.id, { message_count: c.message_count + 1, ...(c.status === 'resolved' ? { status: 'open' } : {}) });
   const t = tg(b);
-  await t.send(c.topic_id, `👤 <b>${esc(c.name)}:</b> ${esc(text)}`);
+  // Melding alleen als het gesprek bij het team ligt (doorgezet of overgenomen).
+  await t.send(c.topic_id, `👤 <b>${esc(c.name)}:</b> ${esc(text)}`, null, { notify: c.mode === 'human' });
 
   const out = [publicMsg(m)];
   if (c.mode === 'human') return json(request, { messages: out, mode: 'human' });
@@ -57,7 +58,7 @@ export async function POST(request) {
     const s = await conv.add(c.id, 'system', 'The team has been notified and will reply here or by email.');
     out.push(publicMsg(s));
     await t.rename(c.topic_id, `🔴 ${c.name} · ${c.email}`);
-    await t.send(c.topic_id, `🚨 <b>Doorgezet naar het team</b>\nReden: ${esc(reply.handoff)}\nTyp hier om de klant te antwoorden, of antwoord op de mail.`, controls(c.id));
+    await t.send(c.topic_id, `🚨 <b>Doorgezet naar het team</b>\nReden: ${esc(reply.handoff)}\nTyp hier om de klant te antwoorden, of antwoord op de mail.`, controls(c.id), { notify: true });
     await mailHandoff(b, c, reply.handoff, await conv.messages(c.id)).catch((e) => console.error('mail', e));
   }
   return json(request, { messages: out, mode: reply.handoff ? 'human' : 'agent' });
