@@ -1,0 +1,264 @@
+[
+ {
+  "id": "ba-jacket-men",
+  "type": "product",
+  "name": "Bug Away Jacket, Men",
+  "price": {
+   "usd": 44.99,
+   "eur": 38.99,
+   "aud": 72
+  },
+  "compareAt": null,
+  "image": "https://bugawaygear.com/images/Male%20_%20White%20mesh%20_%20front%201_1.jpg",
+  "url": "https://bugawaygear.com/product/ba-jacket-men",
+  "short": "Hooded mesh jacket",
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL",
+   "XXXL"
+  ],
+  "colors": [
+   "Arctic White",
+   "Black"
+  ]
+ },
+ {
+  "id": "ba-pants-men",
+  "type": "product",
+  "name": "Bug Away Pants, Men",
+  "price": {
+   "usd": 44.99,
+   "eur": 38.99,
+   "aud": 72
+  },
+  "compareAt": null,
+  "image": "https://bugawaygear.com/images/Male%20_%20White%20mesh%20_%20pants%201_1.jpg",
+  "url": "https://bugawaygear.com/product/ba-pants-men",
+  "short": "Sewn-in foot cover",
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL",
+   "XXXL"
+  ],
+  "colors": [
+   "Arctic White",
+   "Black"
+  ]
+ },
+ {
+  "id": "ba-jacket-women",
+  "type": "product",
+  "name": "Bug Away Jacket, Women",
+  "price": {
+   "usd": 44.99,
+   "eur": 38.99,
+   "aud": 72
+  },
+  "compareAt": null,
+  "image": "https://bugawaygear.com/images/Female%20_%20White%20Mesh%20_%20Front%201_1.jpg",
+  "url": "https://bugawaygear.com/product/ba-jacket-women",
+  "short": "Hooded mesh jacket, slim fit",
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL",
+   "XXXL"
+  ],
+  "colors": [
+   "Arctic White",
+   "Black"
+  ]
+ },
+ {
+  "id": "ba-pants-women",
+  "type": "product",
+  "name": "Bug Away Pants, Women",
+  "price": {
+   "usd": 44.99,
+   "eur": 38.99,
+   "aud": 72
+  },
+  "compareAt": null,
+  "image": "https://bugawaygear.com/images/Female%20_%20White%20mesh%20_%20Pants%201_1.jpg",
+  "url": "https://bugawaygear.com/product/ba-pants-women",
+  "short": "Sewn-in foot cover",
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL",
+   "XXXL"
+  ],
+  "colors": [
+   "Arctic White",
+   "Black"
+  ]
+ },
+ {
+  "id": "ba-combo-men",
+  "type": "product",
+  "name": "Bug Away Combo Set, Men",
+  "price": {
+   "usd": 79.99,
+   "eur": 68.99,
+   "aud": 128
+  },
+  "compareAt": {
+   "usd": 89.98,
+   "eur": 77.98,
+   "aud": 144
+  },
+  "image": "https://bugawaygear.com/images/2%20guys%20_%20white%20and%20black%20mesh_%20hiking.png",
+  "url": "https://bugawaygear.com/product/ba-combo-men",
+  "short": "Jacket + pants, hood to ankle",
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL",
+   "XXXL"
+  ],
+  "colors": [
+   "Arctic White",
+   "Black"
+  ]
+ },
+ {
+  "id": "ba-combo-women",
+  "type": "product",
+  "name": "Bug Away Combo Set, Women",
+  "price": {
+   "usd": 79.99,
+   "eur": 68.99,
+   "aud": 128
+  },
+  "compareAt": {
+   "usd": 89.98,
+   "eur": 77.98,
+   "aud": 144
+  },
+  "image": "https://bugawaygear.com/images/Female%20_%20White%20mesh%20_%20mountain%20solo.png",
+  "url": "https://bugawaygear.com/product/ba-combo-women",
+  "short": "Jacket + pants, tailored fit",
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL",
+   "XXXL"
+  ],
+  "colors": [
+   "Arctic White",
+   "Black"
+  ]
+ },
+ {
+  "id": "ba-kids-set",
+  "type": "product",
+  "name": "Bug Away Kids Set",
+  "price": {
+   "usd": 79.99,
+   "eur": 68.99,
+   "aud": 128
+  },
+  "compareAt": {
+   "usd": 89.98,
+   "eur": 77.98,
+   "aud": 144
+  },
+  "image": "https://bugawaygear.com/images/Family%20.png",
+  "url": "https://bugawaygear.com/product/ba-kids-set",
+  "short": "Jacket + pants, ages 4 to 12",
+  "sizes": [
+   "4-6Y",
+   "6-8Y",
+   "8-10Y",
+   "10-12Y"
+  ],
+  "colors": [
+   "Arctic White",
+   "Black"
+  ]
+ },
+ {
+  "id": "ba-tick-kit",
+  "type": "product",
+  "name": "Bug Away Tick Removal Kit",
+  "price": {
+   "usd": 14.99,
+   "eur": 12.99,
+   "aud": 24
+  },
+  "compareAt": {
+   "usd": 24.99,
+   "eur": 21.99,
+   "aud": 40
+  },
+  "image": "https://bugawaygear.com/images/tick-kit-hero.jpg",
+  "url": "https://bugawaygear.com/product/ba-tick-kit",
+  "short": "For people and pets",
+  "sizes": [
+   "One size"
+  ],
+  "colors": [
+   "Default"
+  ]
+ },
+ {
+  "id": "ba-storage-pouch",
+  "type": "product",
+  "name": "Bug Away Storage Pouch",
+  "price": {
+   "usd": 9.99,
+   "eur": 8.49,
+   "aud": 16
+  },
+  "compareAt": null,
+  "image": "https://bugawaygear.com/images/storage-pouch-hero.jpg",
+  "url": "https://bugawaygear.com/product/ba-storage-pouch",
+  "short": "Fits a full set",
+  "sizes": [
+   "One size"
+  ],
+  "colors": [
+   "Default"
+  ]
+ },
+ {
+  "id": "ba-repellent-spray",
+  "type": "product",
+  "name": "Bug Away Natural Insect Repellent",
+  "price": {
+   "usd": 14.99,
+   "eur": 12.99,
+   "aud": 24
+  },
+  "compareAt": null,
+  "image": "https://bugawaygear.com/images/repellent-lifestyle-spray.jpg",
+  "url": "https://bugawaygear.com/product/ba-repellent-spray",
+  "short": "DEET-free, for exposed skin",
+  "sizes": [
+   "One size"
+  ],
+  "colors": [
+   "Default"
+  ]
+ }
+]

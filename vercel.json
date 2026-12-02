@@ -1,0 +1,8 @@
+{
+  "regions": ["iad1"],
+  "functions": { "api/**/*.js": { "includeFiles": "{kb,lib}/**" } },
+  "headers": [
+    { "source": "/widget.js", "headers": [{ "key": "Cache-Control", "value": "public, max-age=300" }, { "key": "Access-Control-Allow-Origin", "value": "*" }] },
+    { "source": "/admin/(.*)", "headers": [{ "key": "X-Frame-Options", "value": "DENY" }, { "key": "Referrer-Policy", "value": "no-referrer" }] }
+  ]
+}

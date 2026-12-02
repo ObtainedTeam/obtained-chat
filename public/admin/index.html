@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Klantchat · Obtained</title>
+<link rel="manifest" href="/admin/manifest.json">
+<meta name="theme-color" content="#16141f">
+<style>
+:root{--bg:#f4f3f7;--panel:#fff;--ink:#16141f;--ink2:#5d5a6b;--line:#e4e2ea;--acc:#3b5bdb;--fns:#ffb022;--ba:#4E8065;--red:#c92a2a;--ok:#2b8a3e;--gold:#e8a400;--soft:#eef1fd}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+button{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.login{min-height:100%;display:grid;place-items:center;padding:16px}
+.login form{background:var(--panel);padding:32px 28px;border-radius:18px;width:min(380px,100%);display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px rgba(22,20,31,.08)}
+.login h1{margin:0 0 4px;font-size:22px}.login p{margin:0;color:var(--ink2)}
+label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px}
+input,textarea{font:inherit;font-size:15px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink);background:#fff}
+.pri{background:var(--ink);color:#fff;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600}
+.err{color:var(--red);min-height:1.2em;font-size:13px}
+.app{display:grid;grid-template-columns:340px 1fr 280px;height:100dvh}
+.app[hidden],.login[hidden]{display:none}
+.side{background:var(--ink);color:#fff;display:flex;flex-direction:column;min-height:0}
+.side header{padding:16px 16px 8px;display:flex;align-items:center;gap:8px}
+.side header b{font-size:16px}.side header span{margin-left:auto;opacity:.7;font-size:12.5px}
+.tabs{display:flex;gap:6px;padding:6px 16px;flex-wrap:wrap}
+.tabs button{border:0;border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.1);color:#fff;font-size:13px}
+.tabs button[aria-pressed="true"]{background:#fff;color:var(--ink)}
+.list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:4px}
+.item{display:block;width:100%;text-align:left;border:0;background:transparent;color:#fff;border-radius:12px;padding:10px 12px}
+.item:hover{background:rgba(255,255,255,.07)}.item[aria-current="true"]{background:rgba(255,255,255,.15)}
+.item .r1{display:flex;gap:8px;align-items:center}.item .r1 b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .r2{font-size:12.5px;opacity:.7;margin-top:2px;display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;color:#16141f}
+.chip.fns{background:var(--fns)}.chip.ba{background:#9fd0b0}
+.st{font-size:11.5px;font-weight:600;border-radius:6px;padding:1px 6px;background:rgba(255,255,255,.14)}
+.st.handoff{background:var(--red);color:#fff}.st.human{background:#f0c419;color:#16141f}.st.resolved{background:rgba(255,255,255,.1);opacity:.8}.st.buy{background:var(--gold);color:#16141f}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--panel)}
+.top{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top h2{margin:0;font-size:17px;flex:1;min-width:0}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-weight:600;font-size:13px}
+.acts button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.thread{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.msg{max-width:72%;padding:9px 13px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word;background:#fff;border:1px solid var(--line)}
+.msg .w{display:block;font-size:11.5px;font-weight:700;color:var(--ink2);margin-bottom:2px}
+.msg.customer{align-self:flex-start}.msg.agent{align-self:flex-end;background:var(--soft);border-color:#d7defa}
+.msg.human{align-self:flex-end;background:var(--ink);color:#fff;border-color:var(--ink)}.msg.human .w{color:#c9c6d6}
+.msg.system{align-self:center;background:none;border:0;color:var(--ink2);font-size:12.5px}
+.msg .t{display:block;font-size:11px;opacity:.55;margin-top:4px}
+.mcards{align-self:flex-end;font-size:12.5px;color:var(--ink2)}
+.compose{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.compose textarea{flex:1;resize:none;min-height:46px;max-height:160px}
+.empty{flex:1;display:grid;place-items:center;color:var(--ink2);padding:24px;text-align:center}
+.info{border-left:1px solid var(--line);background:var(--panel);padding:18px;overflow-y:auto}
+.info h3{margin:0 0 8px;font-size:14px}.info dl{margin:0 0 18px;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px}.info dt{color:var(--ink2)}.info dd{margin:0;word-break:break-word}
+.kb{padding:18px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.kbi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.kbi textarea{min-height:60px}.kbi .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.kbi .row span{margin-left:auto;font-size:12px;color:var(--ink2)}
+.back{display:none}
+@media (max-width:1100px){.app{grid-template-columns:300px 1fr}.info{display:none}}
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}.app.has-sel .side{display:none}.app:not(.has-sel) .main{display:none}
+  .back{display:inline-flex;border:0;background:none;font-size:22px;padding:0 6px}
+  .msg{max-width:88%}
+}
+</style>
+</head>
+<body>
+<div class="login" id="login">
+  <form id="loginForm" novalidate>
+    <h1>Klantchat</h1>
+    <p>flip'nsleep en Bug Away</p>
+    <label>E-mail<input name="email" type="email" autocomplete="username" required spellcheck="false"></label>
+    <label>Wachtwoord<input name="password" type="password" autocomplete="current-password" required></label>
+    <div class="err" id="loginErr" aria-live="polite"></div>
+    <button class="pri" type="submit">Inloggen</button>
+  </form>
+</div>
+
+<div class="app" id="app" hidden>
+  <aside class="side">
+    <header><b>Klantchat</b><span id="me"></span></header>
+    <div class="tabs" role="group" aria-label="Merk">
+      <button data-brand="" aria-pressed="true">Alle</button><button data-brand="flipnsleep" aria-pressed="false">flip'nsleep</button><button data-brand="bugaway" aria-pressed="false">Bug Away</button>
+    </div>
+    <div class="tabs" role="group" aria-label="Status">
+      <button data-st="active" aria-pressed="true">Actief</button><button data-st="handoff" aria-pressed="false">Doorgezet</button><button data-st="resolved" aria-pressed="false">Afgehandeld</button><button data-st="buy" aria-pressed="false">Gekocht</button><button data-st="kb" aria-pressed="false">Kennis</button>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="tabs" style="padding-bottom:14px"><button id="notify">Meldingen aanzetten</button><button id="logout">Uitloggen</button></div>
+  </aside>
+  <main class="main" id="main"><div class="empty">Kies links een gesprek.</div></main>
+  <aside class="info" id="info"></aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(async function () {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const BR = { flipnsleep: ['fns', "flip'nsleep"], bugaway: ['ba', 'Bug Away'] };
+  const fmt = (t) => new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(t));
+  const cfg = await fetch('/api/admin?action=config').then((r) => r.json());
+  const sb = supabase.createClient(cfg.supabaseUrl, cfg.anonKey);
+  let token = null, me = null, brandF = '', stF = 'active', sel = null, list = [], seen = new Set(), lastMsg = 0, firstLoad = true;
+
+  async function api(action, opts = {}) {
+    const r = await fetch(`/api/admin?action=${action}${opts.q || ''}`, {
+      method: opts.body ? 'POST' : 'GET',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+    });
+    if (r.status === 401) { await sb.auth.signOut(); location.reload(); }
+    return r.json();
+  }
+
+  async function boot(session) {
+    token = session.access_token;
+    const m = await api('me');
+    if (!m.name) { $('#loginErr').textContent = 'Dit account heeft geen toegang.'; await sb.auth.signOut(); return; }
+    me = m.name; $('#me').textContent = me;
+    $('#login').hidden = true; $('#app').hidden = false;
+    refresh(); setInterval(refresh, 4000); setInterval(() => sel && loadThread(false), 2500);
+  }
+  sb.auth.onAuthStateChange((_e, s) => { if (s) token = s.access_token; });
+  const { data } = await sb.auth.getSession();
+  if (data.session) boot(data.session);
+
+  $('#loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const { data, error } = await sb.auth.signInWithPassword({ email: f.get('email'), password: f.get('password') });
+    if (error) { $('#loginErr').textContent = 'Inloggen mislukt. Controleer e-mail en wachtwoord.'; return; }
+    boot(data.session);
+  });
+  $('#logout').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+  $('#notify').addEventListener('click', async () => { if ('Notification' in window) { const p = await Notification.requestPermission(); $('#notify').textContent = p === 'granted' ? 'Meldingen staan aan' : 'Meldingen geweigerd'; } });
+
+  document.querySelectorAll('[data-brand]').forEach((b) => b.addEventListener('click', () => { brandF = b.dataset.brand; document.querySelectorAll('[data-brand]').forEach((x) => x.setAttribute('aria-pressed', x === b)); refresh(); }));
+  document.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', () => { stF = b.dataset.st; document.querySelectorAll('[data-st]').forEach((x) => x.setAttribute('aria-pressed', x === b)); if (stF === 'kb') showKb(); else { if (!sel) $('#main').innerHTML = '<div class="empty">Kies links een gesprek.</div>'; renderList(); } }));
+
+  function ping(title, body) {
+    if (firstLoad) return;
+    if ('Notification' in window && Notification.permission === 'granted' && document.hidden) new Notification(title, { body });
+    document.title = `● ${title}`; setTimeout(() => (document.title = 'Klantchat · Obtained'), 6000);
+  }
+
+  async function refresh() {
+    const rows = await api('list', { q: brandF ? `&brand=${brandF}` : '' });
+    if (!Array.isArray(rows)) return;
+    rows.forEach((c) => {
+      const k = `${c.id}:${c.status}`;
+      if (!seen.has(k)) {
+        if (!seen.has(`${c.id}:open`) && c.status === 'open') ping(`Nieuwe chat: ${c.name}`, BR[c.brand][1]);
+        if (c.status === 'handoff') ping(`Doorgezet: ${c.name}`, 'De agent heeft hulp nodig');
+        seen.add(k);
+      }
+    });
+    firstLoad = false; list = rows;
+    if (stF !== 'kb') renderList();
+  }
+
+  const statusOf = (c) => c.status === 'handoff' ? ['handoff', 'Doorgezet'] : c.status === 'resolved' ? ['resolved', 'Afgehandeld'] : c.mode === 'human' ? ['human', c.handled_by || 'Team'] : ['', 'Agent'];
+  function renderList() {
+    const rows = list.filter((c) => stF === 'active' ? c.status !== 'resolved' : stF === 'buy' ? c.purchased : c.status === stF);
+    $('#list').innerHTML = rows.length ? rows.map((c) => {
+      const [cls, label] = statusOf(c);
+      return `<button class="item" data-id="${c.id}" aria-current="${sel === c.id}"><span class="r1"><span class="chip ${BR[c.brand][0]}">${BR[c.brand][1]}</span><b>${esc(c.name)}</b></span>
+        <span class="r2"><span class="st ${cls}">${esc(label)}</span>${c.purchased ? '<span class="st buy">Gekocht</span>' : ''}<span>${fmt(c.updated_at)}</span></span></button>`;
+    }).join('') : '<p style="opacity:.6;padding:12px">Geen gesprekken.</p>';
+    $('#list').querySelectorAll('.item').forEach((b) => b.addEventListener('click', () => open(b.dataset.id)));
+  }
+
+  function open(id) { sel = id; lastMsg = 0; $('#app').classList.add('has-sel'); renderList(); loadThread(true); }
+
+  async function loadThread(full) {
+    const id = sel;
+    const r = await api('thread', { q: `&id=${id}` });
+    if (id !== sel || !r.conversation) return;
+    const c = r.conversation, msgs = r.messages;
+    const newest = msgs.length ? msgs[msgs.length - 1].id : 0;
+    if (!full && newest === lastMsg && $('#thread')) { renderTop(c); renderInfo(c); return; }
+    lastMsg = newest;
+    const keep = $('#compose') ? $('#compose').value : '';
+    $('#main').innerHTML = `<div class="top"><button class="back" aria-label="Terug">‹</button><h2 id="ttl"></h2><div class="acts" id="acts"></div></div>
+      <div class="thread" id="thread" role="log"></div>
+      <form class="compose" id="cform"><textarea id="compose" rows="1" placeholder="Antwoord aan de klant… (Enter = versturen)" aria-label="Antwoord"></textarea><button class="pri" type="submit">Versturen</button></form>`;
+    $('#compose').value = keep;
+    renderTop(c); renderInfo(c);
+    $('#thread').innerHTML = msgs.map((m) => {
+      const who = m.role === 'customer' ? c.name : m.role === 'agent' ? 'AI-agent' : m.role === 'human' ? (m.author || 'Team') : '';
+      const cards = m.cards && m.cards.length ? `<div class="mcards">🛍 Productkaarten: ${m.cards.map((x) => esc(x.name)).join(', ')}</div>` : '';
+      return (m.content ? `<div class="msg ${m.role}">${who ? `<span class="w">${esc(who)}</span>` : ''}${esc(m.content)}<span class="t">${fmt(m.created_at)}</span></div>` : '') + cards;
+    }).join('');
+    $('#thread').scrollTop = $('#thread').scrollHeight;
+    $('.back').addEventListener('click', () => { sel = null; $('#app').classList.remove('has-sel'); renderList(); });
+    const ta = $('#compose');
+    ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#cform').requestSubmit(); } });
+    $('#cform').addEventListener('submit', async (e) => {
+      e.preventDefault(); const text = ta.value.trim(); if (!text) return;
+      ta.value = ''; await api('send', { body: { id: c.id, text } }); loadThread(true);
+    });
+  }
+
+  function renderTop(c) {
+    $('#ttl').textContent = `${c.name} · ${BR[c.brand][1]}`;
+    const human = c.mode === 'human';
+    $('#acts').innerHTML = `<button data-a="take" class="${human ? 'on' : ''}">${human ? `Overgenomen door ${esc(c.handled_by || '')}` : 'Overnemen'}</button>
+      <button data-a="agent">Terug naar agent</button><button data-a="done">Afgehandeld</button>`;
+    $('#acts').querySelectorAll('button').forEach((b) => b.addEventListener('click', async () => { b.disabled = true; await api(b.dataset.a, { body: { id: c.id } }); loadThread(true); refresh(); }));
+  }
+
+  function renderInfo(c) {
+    $('#info').innerHTML = `<h3>Klant</h3><dl><dt>Naam</dt><dd>${esc(c.name)}</dd><dt>E-mail</dt><dd><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></dd><dt>Pagina</dt><dd>${esc(c.page_url || '-')}</dd><dt>Gestart</dt><dd>${fmt(c.created_at)}</dd></dl>
+      <h3>Status</h3><dl><dt>Status</dt><dd>${statusOf(c)[1]}</dd><dt>Overgenomen</dt><dd>${esc(c.handled_by || '-')}</dd><dt>Afgehandeld</dt><dd>${esc(c.resolved_by || '-')}</dd>
+      <dt>Gekocht</dt><dd>${c.purchased ? `Ja, ${esc(c.order_name)} (${esc(c.order_total)})` : 'Nee'}</dd><dt>Berichten</dt><dd>${c.message_count}</dd></dl>`;
+  }
+
+  async function showKb() {
+    sel = null; $('#app').classList.add('has-sel');
+    const rows = await api('knowledge');
+    const item = (k) => `<div class="kbi" data-id="${k.id}"><div class="row"><span class="chip ${BR[k.brand][0]}" style="margin:0">${BR[k.brand][1]}</span><b>${k.status === 'pending' ? 'Voorstel' : 'Actief'}</b><span>${k.decided_by ? `door ${esc(k.decided_by)}` : ''}</span></div>
+      <textarea data-f="q" aria-label="Vraag">${esc(k.question)}</textarea><textarea data-f="a" aria-label="Antwoord">${esc(k.answer)}</textarea>
+      <div class="row"><button class="pri" data-k="save">${k.status === 'pending' ? 'Goedkeuren' : 'Opslaan'}</button><button data-k="no" style="border:1.5px solid var(--line);background:#fff;border-radius:10px;min-height:40px;padding:0 14px">${k.status === 'pending' ? 'Negeren' : 'Verwijderen'}</button></div></div>`;
+    $('#main').innerHTML = `<div class="top"><button class="back" aria-label="Terug">‹</button><h2>Kennis van de agent</h2></div><div class="kb">
+      <div class="kbi"><b>Nieuw antwoord toevoegen</b><div class="row"><select id="nb" style="font:inherit;padding:8px;border-radius:8px;border:1.5px solid var(--line)"><option value="flipnsleep">flip'nsleep</option><option value="bugaway">Bug Away</option></select></div>
+      <textarea id="nq" placeholder="Vraag van een klant…"></textarea><textarea id="na" placeholder="Het juiste antwoord…"></textarea><div class="row"><button class="pri" id="nadd">Toevoegen</button></div></div>
+      ${Array.isArray(rows) && rows.length ? rows.map(item).join('') : '<p>Nog geen voorstellen.</p>'}</div>`;
+    $('.back').addEventListener('click', () => { $('#app').classList.remove('has-sel'); });
+    $('#nadd').addEventListener('click', async () => { await api('knowledge', { body: { create: true, brand: $('#nb').value, question: $('#nq').value, answer: $('#na').value } }); showKb(); });
+    document.querySelectorAll('.kbi[data-id]').forEach((el) => {
+      const id = el.dataset.id;
+      el.querySelector('[data-k="save"]').addEventListener('click', async () => { await api('knowledge', { body: { edit: true, id, question: el.querySelector('[data-f="q"]').value, answer: el.querySelector('[data-f="a"]').value } }); showKb(); });
+      el.querySelector('[data-k="no"]').addEventListener('click', async () => { await api('knowledge', { body: { id, ok: false, reject: true } }); showKb(); });
+    });
+  }
+})();
+</script>
+</body>
+</html>

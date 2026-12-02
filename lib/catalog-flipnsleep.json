@@ -1,0 +1,156 @@
+[
+ {
+  "id": "1p",
+  "type": "bundle",
+  "name": "Signature Cold Pillow: 1 pillow",
+  "price": {
+   "usd": 79.99,
+   "cad": 110
+  },
+  "compareAt": {
+   "usd": 109.99,
+   "cad": 151
+  },
+  "image": "https://www.flipnsleep.com/images/gallery-hero-960.webp",
+  "url": "https://www.flipnsleep.com/product/signature-cold-pillow?bundle=1p",
+  "short": "Just the one, for your side of the bed.",
+  "pillows": 1
+ },
+ {
+  "id": "1p1",
+  "type": "bundle",
+  "name": "Signature Cold Pillow: 2 pillows (buy 1, get 1 free)",
+  "price": {
+   "usd": 109.99,
+   "cad": 151
+  },
+  "compareAt": {
+   "usd": 219.98,
+   "cad": 299.98
+  },
+  "image": "https://www.flipnsleep.com/images/gallery-hero-960.webp",
+  "url": "https://www.flipnsleep.com/product/signature-cold-pillow?bundle=1p1",
+  "short": "One for you, one on us. Our signature deal.",
+  "pillows": 2
+ },
+ {
+  "id": "2p2",
+  "type": "bundle",
+  "name": "Signature Cold Pillow: 4 pillows (buy 2, get 2 free)",
+  "price": {
+   "usd": 189.99,
+   "cad": 260
+  },
+  "compareAt": {
+   "usd": 439.96,
+   "cad": 599.96
+  },
+  "image": "https://www.flipnsleep.com/images/gallery-hero-960.webp",
+  "url": "https://www.flipnsleep.com/product/signature-cold-pillow?bundle=2p2",
+  "short": "For both sides of the bed, and the guest room.",
+  "pillows": 4
+ },
+ {
+  "id": "cooling-weighted-blanket",
+  "type": "product",
+  "name": "Cloudweight Weighted Blanket",
+  "price": {
+   "usd": 89.99,
+   "cad": 123
+  },
+  "compareAt": {
+   "usd": 119.99,
+   "cad": 164
+  },
+  "image": "https://www.flipnsleep.com/images/weighted-hero.webp",
+  "url": "https://www.flipnsleep.com/product/cooling-weighted-blanket",
+  "short": "Deep, even weight that settles you, without the heat.",
+  "sizes": [
+   "Twin",
+   "Queen",
+   "King",
+   "Super King"
+  ],
+  "colors": [
+   "Graphite"
+  ]
+ },
+ {
+  "id": "bamboo-sheet-set",
+  "type": "product",
+  "name": "Breeze Bamboo Sheet Set",
+  "price": {
+   "usd": 119.99,
+   "cad": 164
+  },
+  "compareAt": {
+   "usd": 159.99,
+   "cad": 219
+  },
+  "image": "https://www.flipnsleep.com/images/bamboo-sheets-1.webp",
+  "url": "https://www.flipnsleep.com/product/bamboo-sheet-set",
+  "short": "Silky 400-thread-count bamboo that sleeps cool all night.",
+  "sizes": [
+   "Twin",
+   "Queen",
+   "King",
+   "Super King"
+  ],
+  "colors": [
+   "Sage",
+   "Cloud White",
+   "Dove Grey",
+   "Blush",
+   "Midnight Black"
+  ]
+ },
+ {
+  "id": "cooling-comforter",
+  "type": "product",
+  "name": "Arctic Air Cooling Comforter",
+  "price": {
+   "usd": 89.99,
+   "cad": 123
+  },
+  "compareAt": {
+   "usd": 119.99,
+   "cad": 164
+  },
+  "image": "https://www.flipnsleep.com/images/comforter-hero.webp",
+  "url": "https://www.flipnsleep.com/product/cooling-comforter",
+  "short": "A lightweight, double-sided cooling comforter for hot sleepers.",
+  "sizes": [
+   "Twin",
+   "Queen",
+   "King"
+  ],
+  "colors": [
+   "Stone Grey",
+   "Ash",
+   "Driftwood",
+   "Glacier Blue"
+  ]
+ },
+ {
+  "id": "signature-sleep-mask",
+  "type": "product",
+  "name": "Signature Sleep Mask",
+  "price": {
+   "usd": 29.99,
+   "cad": 41
+  },
+  "compareAt": null,
+  "image": "https://www.flipnsleep.com/images/mask-hero-blue.webp",
+  "url": "https://www.flipnsleep.com/product/signature-sleep-mask",
+  "short": "A wide, silky band that blocks the light, not your hair.",
+  "sizes": [
+   "One size"
+  ],
+  "colors": [
+   "Baby Blue",
+   "Pink",
+   "Gray",
+   "Black"
+  ]
+ }
+]
