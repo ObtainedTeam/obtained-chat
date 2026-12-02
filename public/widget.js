@@ -44,7 +44,7 @@
     '.who{display:block;font-size:11.5px;font-weight:600;opacity:.6;margin-bottom:2px}' +
     '.m.human .who{color:' + T.accent + ';opacity:1;filter:brightness(.8)}' +
     '.m.system{align-self:center;background:none;font-size:12.5px;color:#666;text-align:center;padding:2px 8px}' +
-    '.cards{align-self:stretch;display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}' +
+    '.log>*{flex-shrink:0}.cards{align-self:stretch;display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}' +
     '.card{flex:0 0 220px;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}' +
     '.card img{width:100%;height:140px;object-fit:cover;background:' + T.soft + '}' +
     '.card .b{padding:10px 12px;display:flex;flex-direction:column;gap:4px;flex:1}.card .n{font-weight:600;font-size:14px}.card .s{font-size:12.5px;color:#555}' +
