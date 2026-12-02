@@ -28,7 +28,7 @@
   var root = host.attachShadow({ mode: 'open' });
   root.innerHTML = '<style>' +
     ':host{all:initial}[hidden]{display:none!important}*{box-sizing:border-box;font-family:' + T.font + '}' +
-    '.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:2147483000;width:60px;height:60px;border-radius:50%;border:0;cursor:pointer;background:' + T.ink + ';color:#fff;display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:transform .2s}' +
+    '.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:250;width:60px;height:60px;border-radius:50%;border:0;cursor:pointer;background:' + T.ink + ';color:#fff;display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:transform .2s}' +
     '.fab:hover{transform:translateY(-2px)}.fab:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid ' + T.accent + ';outline-offset:2px}' +
     '.badge{position:absolute;top:-2px;right:-2px;min-width:22px;height:22px;border-radius:11px;background:' + T.accent + ';color:' + T.accentInk + ';font:700 12px/22px system-ui;padding:0 6px}' +
     '.panel{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 72px);z-index:2147483000;width:380px;max-width:calc(100vw - 32px);height:min(620px,calc(100dvh - 120px));background:#fff;color:#1d1d1f;border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.28);display:flex;flex-direction:column;overflow:hidden;font-size:15px;line-height:1.45}' +
