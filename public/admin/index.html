@@ -7,6 +7,8 @@
 <title>Klantchat · Obtained</title>
 <link rel="manifest" href="/admin/manifest.json">
 <meta name="theme-color" content="#16141f">
+<link rel="apple-touch-icon" href="/admin/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 :root{--bg:#f4f3f7;--panel:#fff;--ink:#16141f;--ink2:#5d5a6b;--line:#e4e2ea;--acc:#3b5bdb;--fns:#ffb022;--ba:#4E8065;--red:#c92a2a;--ok:#2b8a3e;--gold:#e8a400;--soft:#eef1fd}
 *{box-sizing:border-box}html,body{height:100%}
@@ -98,6 +100,7 @@ input,textarea{font:inherit;font-size:15px;border:1.5px solid var(--line);border
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js', { scope: '/admin/' }).catch(() => {});
 (async function () {
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
