@@ -13,5 +13,5 @@ export async function GET(request) {
   if (!c) return json(request, { error: 'session' }, 401);
   const after = Math.max(0, parseInt(u.searchParams.get('after') || '0', 10) || 0);
   const msgs = await conv.messages(c.id, after);
-  return json(request, { messages: msgs.map(publicMsg), mode: c.mode, status: c.status, name: c.name, ticket: ticketCode(brand(c.brand), c) });
+  return json(request, { messages: msgs.map(publicMsg), mode: c.mode, status: c.status, rated: Boolean(c.csat), name: c.name, ticket: ticketCode(brand(c.brand), c) });
 }

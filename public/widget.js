@@ -65,9 +65,16 @@
     'label{font-size:13px;font-weight:600;color:#333;display:flex;flex-direction:column;gap:4px}' +
     'input{min-height:46px;border:1.5px solid rgba(0,0,0,.15);border-radius:12px;padding:0 12px;font-size:16px;color:#1d1d1f;background:#fff}' +
     '.err{color:#b3261e;font-size:13px;min-height:1em}.fine{font-size:12px;color:#666}.fine a{color:inherit}' +
+    '.nudge{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 72px);z-index:250;max-width:260px;background:#fff;color:#1d1d1f;border-radius:16px;padding:12px 36px 12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.18);font-size:14px;line-height:1.4;cursor:pointer;border:0;text-align:left;animation:nin .25s ease-out}' +
+    '.nudge .nx{position:absolute;top:6px;right:6px;width:28px;height:28px;border:0;background:none;color:#888;font-size:18px;cursor:pointer;border-radius:50%}' +
+    '@keyframes nin{from{opacity:0;transform:translateY(6px)}}@media (prefers-reduced-motion:reduce){.nudge{animation:none}}' +
+    '.rate{align-self:stretch;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:16px;padding:12px 14px;text-align:center;font-size:14px}' +
+    '.rate .stars{display:flex;justify-content:center;gap:4px;margin-top:8px}.rate .stars button{width:40px;height:40px;border:0;background:none;font-size:24px;line-height:1;cursor:pointer;color:#c7c7cc;border-radius:50%}' +
+    '.rate .stars button:hover,.rate .stars button.on{color:' + T.accent + '}' +
     '.start{min-height:48px;border-radius:24px;border:0;background:' + T.ink + ';color:#fff;font-weight:600;font-size:15px;cursor:pointer}' +
     '</style>' +
     '<button class="fab" type="button" aria-label="Chat with ' + T.name + '" aria-expanded="false"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="badge" hidden></span></button>' +
+    '<div class="nudge" role="button" tabindex="0" hidden><span class="nt"></span><button class="nx" type="button" aria-label="Dismiss">\u00d7</button></div>' +
     '<section class="panel" role="dialog" aria-label="' + T.name + ' chat" hidden>' +
     '<div class="head"><span class="dot" aria-hidden="true"></span><div><b>' + T.name + ' support</b><small class="sub">AI assistant \u00b7 team on standby</small></div><button class="new" type="button" hidden>New question</button><button class="x" type="button" aria-label="Close chat">\u00d7</button></div>' +
     '<form class="intro" novalidate><h2>Questions? Ask us.</h2><p>Orders, products, sizes, shipping and returns: we answer straight away.</p>' +
@@ -82,7 +89,7 @@
     '</section>';
 
   var $ = function (s) { return root.querySelector(s); };
-  var fab = $('.fab'), panel = $('.panel'), intro = $('.intro'), log = $('.log'), foot = $('.foot'), ta = $('textarea'), badge = $('.badge'), sub = $('.sub'), newBtn = $('.new'), ticket = null;
+  var fab = $('.fab'), panel = $('.panel'), intro = $('.intro'), log = $('.log'), foot = $('.foot'), ta = $('textarea'), badge = $('.badge'), sub = $('.sub'), newBtn = $('.new'), ticket = null, nudge = $('.nudge'), status = null, rated = false;
 
   function esc(s) { return String(s || '').replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function rich(s) {
@@ -112,6 +119,8 @@
       if (m.content) html += '<div class="m ' + m.role + '">' + (who ? '<span class="who">' + esc(who) + '</span>' : '') + rich(m.content) + '</div>';
       if (m.cards && m.cards.length) html += '<div class="cards">' + m.cards.map(cardHtml).join('') + '</div>';
     });
+    if (status === 'resolved' && !rated) html += '<div class="rate">How did we do?<div class="stars">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-rate="' + n + '" aria-label="' + n + ' of 5">\u2605</button>'; }).join('') + '</div></div>';
+    if (status === 'resolved' && rated === 'just') html += '<div class="m system">Thanks for your feedback.</div>';
     if (busy) html += '<div class="typing" aria-label="Assistant is typing"><i></i><i></i><i></i></div>';
     log.innerHTML = html;
     log.scrollTop = log.scrollHeight;
@@ -130,7 +139,7 @@
   var mode = 'agent';
   function setTicket(t) { if (t) ticket = t; }
   function setMode(m) { if (m) mode = m; sub.textContent = (mode === 'human' ? 'Chatting with the ' + T.name + ' team' : 'AI assistant \u00b7 team on standby') + (ticket ? ' \u00b7 ' + ticket : ''); }
-  function useSession(s2) { session = { id: s2.id, token: s2.token }; store.set(session); setTicket(s2.ticket); newBtn.hidden = false; setMode(); schedule(); }
+  function useSession(s2) { status = null; rated = false; session = { id: s2.id, token: s2.token }; store.set(session); setTicket(s2.ticket); newBtn.hidden = false; setMode(); schedule(); }
 
   function req(path, opts) {
     return fetch(API + path, opts).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw j; return j; }); });
@@ -139,7 +148,7 @@
   function poll() {
     if (!session) return;
     req('/api/poll?id=' + encodeURIComponent(session.id) + '&token=' + encodeURIComponent(session.token) + '&after=' + lastId)
-      .then(function (r) { setTicket(r.ticket); add(r.messages); setMode(r.mode); })
+      .then(function (r) { setTicket(r.ticket); var ch = r.status !== status || (r.rated && !rated); status = r.status; if (r.rated && !rated) rated = true; if (ch && !(r.messages || []).length) render(); add(r.messages); setMode(r.mode); })
       .catch(function (e) { if (e && e.error === 'session') { store.clear(); session = null; msgs = []; lastId = 0; showIntro(); } });
   }
   function schedule() { clearInterval(pollTimer); if (session) pollTimer = setInterval(poll, open ? 3000 : 20000); }
@@ -148,6 +157,7 @@
   function showChat() { intro.hidden = true; log.hidden = false; foot.hidden = false; render(); }
 
   function toggle(v) {
+    nudge.hidden = true;
     open = v; panel.hidden = !v; fab.classList.toggle('is-open', v); fab.setAttribute('aria-expanded', String(v));
     if (v) { unread = 0; badge.hidden = true; if (session) { showChat(); poll(); setTimeout(function () { ta.focus(); }, 50); } else { showIntro(); setTimeout(function () { intro.querySelector('input').focus(); }, 50); } }
     else fab.focus();
@@ -193,6 +203,12 @@
   ta.addEventListener('input', function () { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; });
 
   log.addEventListener('click', function (e) {
+    var rb = e.target.closest('[data-rate]');
+    if (rb && session) {
+      var score = +rb.getAttribute('data-rate');
+      req('/api/rate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: session.id, token: session.token, score: score }) }).catch(function () {});
+      rated = 'just'; render(); return;
+    }
     var b = e.target.closest('[data-add]');
     if (!b) return;
     var d = JSON.parse(b.getAttribute('data-add'));
@@ -201,4 +217,31 @@
   });
 
   if (session) { newBtn.hidden = false; poll(); schedule(); }
+
+  // Proactieve berichten per pagina (instelbaar in het dashboard), hooguit één keer per bezoek.
+  var NKEY = 'oc_nudged_' + BRAND, timers = [], lastPath = null;
+  function nudged() { try { return sessionStorage.getItem(NKEY); } catch (e) { return '1'; } }
+  function showNudge(msg) {
+    if (open || nudged() || !msg) return;
+    try { sessionStorage.setItem(NKEY, '1'); } catch (e) {}
+    nudge.querySelector('.nt').textContent = msg; nudge.hidden = false;
+  }
+  nudge.addEventListener('click', function (e) { if (e.target.closest('.nx')) { nudge.hidden = true; return; } nudge.hidden = true; toggle(true); });
+  nudge.addEventListener('keydown', function (e) { if (e.key === 'Enter') { nudge.hidden = true; toggle(true); } });
+  fetch(API + '/api/config?brand=' + BRAND).then(function (r) { return r.json(); }).then(function (c) {
+    var trig = (c && c.triggers) || [];
+    function arm() {
+      if (location.pathname === lastPath) return;
+      lastPath = location.pathname; timers.forEach(clearTimeout); timers = [];
+      trig.forEach(function (t) {
+        if (!t || !t.message) return;
+        if (t.path === 'exit') return;
+        if (t.path && location.pathname.indexOf(t.path) === -1) return;
+        timers.push(setTimeout(function () { showNudge(t.message); }, Math.max(0, +t.delay || 0) * 1000));
+      });
+    }
+    arm(); setInterval(arm, 1000);
+    var exit = trig.filter(function (t) { return t && t.path === 'exit' && t.message; })[0];
+    if (exit) document.addEventListener('mouseout', function (e) { if (!e.relatedTarget && e.clientY <= 0) showNudge(exit.message); });
+  }).catch(function () {});
 })();

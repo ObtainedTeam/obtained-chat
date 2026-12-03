@@ -20,7 +20,7 @@ export async function POST(request) {
   const [c] = await db.select('conversations', { brand: `eq.${b.key}`, email: `eq.${email}`, created_at: `gte.${since}`, order: 'created_at.desc', limit: '1' });
   if (!c) return new Response('ok');
   const total = `${o.total_price} ${o.currency}`;
-  await conv.patch(c.id, { purchased: true, order_name: o.name, order_total: total });
+  await conv.patch(c.id, { purchased: true, order_name: o.name, order_total: total, purchase_amount: Number(o.total_price) || null, purchase_currency: o.currency || null });
   await conv.add(c.id, 'system', `Order ${o.name} placed (${total}).`);
   await tg(b).send(c.topic_id, `💰 <b>Gekocht!</b> ${esc(c.name)} bestelde ${esc(o.name)} voor ${esc(total)}.`);
   return new Response('ok');

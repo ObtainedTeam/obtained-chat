@@ -7,6 +7,9 @@ import { runAgent } from '../lib/agent.js';
 import { mailHandoff, ticketCode } from '../lib/mail.js';
 import { startTicket, isClosed, topicTitle } from '../lib/tickets.js';
 import { json, preflight, clean, publicMsg } from '../lib/http.js';
+import { getSettings, withinOfficeHours } from '../lib/settings.js';
+import { classify, summarize } from '../lib/insights.js';
+import { emit } from '../lib/hooks.js';
 
 export const OPTIONS = preflight;
 export const maxDuration = 60;
@@ -57,6 +60,10 @@ export async function POST(request) {
   if (teamActive(c)) return json(request, { messages: out, mode: 'human', session });
 
   const history = await conv.messages(c.id);
+  const st = await getSettings(b.key);
+  // Eerste klantvraag van dit ticket: onderwerp en sentiment bepalen, tegelijk met het antwoord (geen extra wachttijd).
+  const firstQuestion = c.message_count === 0;
+  const tagging = firstQuestion ? classify(text).catch(() => null) : Promise.resolve(null);
   let reply;
   try {
     reply = await runAgent(b, c, history);
@@ -75,13 +82,25 @@ export async function POST(request) {
   for (const x of after) if (x.role === 'system' && !out.some((o) => o.id === x.id)) out.push(publicMsg(x));
   out.sort((p, q) => p.id - q.id);
 
+  const cls = await tagging;
+  if (cls) await conv.patch(c.id, { tags: [...new Set([...(c.tags || []), ...cls.tags])], sentiment: cls.sentiment });
+  // Regels: bepaalde trefwoorden (zoals refund) gaan altijd naar het team.
+  const kw = (st.handoff_keywords || []).find((k) => k && text.toLowerCase().includes(String(k).toLowerCase()));
+  if (!reply.handoff && kw && c.status !== 'handoff') { reply.handoff = `Trefwoord: ${kw}`; reply.handoffCategory = 'keyword'; }
+
   if (reply.handoff && c.status !== 'handoff') {
-    await conv.patch(c.id, { status: 'handoff', mode: 'human' });
-    const s = await conv.add(c.id, 'system', 'The team has been notified and will reply here or by email.');
+    const open = withinOfficeHours(st.office_hours);
+    const transcript = await conv.messages(c.id);
+    const summary = await summarize(c.name, transcript).catch(() => '');
+    const tags = reply.handoffCategory === 'unknown_answer' ? [...new Set([...(cls ? cls.tags : c.tags || []), 'unanswered'])] : undefined;
+    await conv.patch(c.id, { status: 'handoff', mode: 'human', handoff_at: new Date().toISOString(), handoff_reason: reply.handoff, handoff_category: reply.handoffCategory || 'other', summary, ...(tags ? { tags } : {}) });
+    c.summary = summary;
+    const s = await conv.add(c.id, 'system', open ? 'The team has been notified and will reply here or by email.' : `Our team is offline right now. They'll reply by email to ${c.email} as soon as they're back.`);
     out.push(publicMsg(s));
     await t.rename(c.topic_id, topicTitle(b, c, '🔴'));
-    await t.send(c.topic_id, `🚨 <b>Doorgezet naar het team</b> (${esc(ticketCode(b, c))})\nReden: ${esc(reply.handoff)}\nTyp hier om de klant te antwoorden, of antwoord op de mail.`, controls(c.id), { notify: true });
+    await t.send(c.topic_id, `🚨 <b>Doorgezet naar het team</b> (${esc(ticketCode(b, c))})\nReden: ${esc(reply.handoff)}${summary ? `\n\n<b>Samenvatting</b>\n${esc(summary)}` : ''}\n\nTyp hier om de klant te antwoorden, of antwoord op de mail.`, controls(c.id), { notify: true });
     await mailHandoff(b, c, reply.handoff, await conv.messages(c.id)).catch((e) => console.error('mail', e));
+    await emit(b.key, 'ticket.handoff', { ticket: ticketCode(b, c), name: c.name, email: c.email, reason: reply.handoff, summary });
   }
   return json(request, { messages: out, mode: reply.handoff ? 'human' : c.mode, session });
 }
