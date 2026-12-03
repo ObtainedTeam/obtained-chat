@@ -6,6 +6,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const BR = { flipnsleep: { dot: 'fns', name: "flip'nsleep", code: 'FNS' }, bugaway: { dot: 'ba', name: 'Bug Away', code: 'BA' } };
   const ICONS = {
+    mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-10 6L2 7"/>',
     inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
     bot: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -65,6 +66,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
     me: null, role: 'owner', team: [], topics: [], view: 'inbox', inbox: 'active', brand: '', tag: '', q: '',
     list: [], sel: null, data: null, lastMsg: 0, mode: 'reply', correcting: null, customer: {}, settings: {},
     seen: new Set(), first: true, aiTab: 'knowledge', setBrand: 'flipnsleep', days: 30, test: [],
+    mailStatus: 'todo', mailCat: '', mailSel: null,
   };
   const owner = () => S.role === 'owner';
 
@@ -90,6 +92,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
     const setN = () => { n.innerHTML = `${ic('bell')}<span>${'Notification' in window && Notification.permission === 'granted' ? 'Meldingen staan aan' : 'Meldingen aanzetten'}</span>`; };
     setN(); n.onclick = async () => { if ('Notification' in window) { await Notification.requestPermission(); setN(); } };
     await Promise.all(Object.keys(BR).map(loadSettings));
+    if (location.hash === '#mail') { S.view = 'mail'; history.replaceState(null, '', location.pathname); }
     renderNav(); route();
     await refresh();
     setInterval(() => S.view === 'inbox' && refresh(), 5000);
@@ -106,7 +109,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
     ['active', 'Alle actieve', 'inbox'], ['open', 'Bij de AI', 'bot'], ['waiting', 'Wachtend op team', 'clock'],
     ['mine', 'Aan mij toegewezen', 'user'], ['unassigned', 'Niet toegewezen', 'userx'], ['resolved', 'Opgelost', 'check'], ['bought', 'Gekocht', 'bag'],
   ];
-  const VIEWS = [['analytics', 'Analytics', 'chart'], ['ai', 'AI en kennis', 'brain'], ['widget', 'Chatwidget', 'widget'], ['admin', 'Beheer', 'settings']];
+  const VIEWS = [['mail', 'Mail', 'mail'], ['analytics', 'Analytics', 'chart'], ['ai', 'AI en kennis', 'brain'], ['widget', 'Chatwidget', 'widget'], ['admin', 'Beheer', 'settings']];
   const stateOf = (c) => (c.status === 'resolved' ? 'resolved' : c.status === 'handoff' || c.mode === 'human' ? 'waiting' : 'open');
   function filtered() {
     return S.list.filter((c) => {
@@ -150,6 +153,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
     app.classList.toggle('has-sel', S.view !== 'inbox' || !!S.sel);
     renderNav();
     if (S.view === 'inbox') { renderList(); if (S.sel) loadThread(true); else { $('#paneMain').innerHTML = `<div class="empty">${S.list.length ? 'Kies een ticket' : 'Nog geen tickets'}</div>`; $('#paneCtx').innerHTML = ''; } }
+    else if (S.view === 'mail') viewMail();
     else if (S.view === 'analytics') viewAnalytics();
     else if (S.view === 'ai') viewAI();
     else if (S.view === 'widget') viewWidget();
@@ -475,6 +479,58 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
       body.innerHTML = `<div class="panel"><h2>Vragen die de AI niet kon beantwoorden</h2><p class="hint" style="margin:-4px 0 12px">Voeg het juiste antwoord toe als kennis, dan weet de assistent het de volgende keer.</p>${Array.isArray(rows) && rows.length ? rows.map((c) => `<button class="hist" data-id="${c.id}"><b><span class="mono">${tk(c)}</span> · ${esc(c.name)}</b><span>${nlDay.format(new Date(c.created_at))} · ${esc(c.summary || c.handoff_reason || '')}</span></button>`).join('') : '<p class="hint">Niets, de assistent kon tot nu toe alles beantwoorden of doorzetten om een andere reden.</p>'}</div>`;
       $$('.hist', body).forEach((b) => (b.onclick = () => { S.view = 'inbox'; S.inbox = 'active'; S.sel = b.dataset.id; route(); }));
     }
+  }
+
+  // Mail: binnengekomen mail per merk, met het concept of antwoord van de agent.
+  const MAIL_CAT_NL = { 'order-status': 'Orderstatus', shipping: 'Verzending', returns: 'Retour', refund: 'Terugbetaling', product: 'Product', sizing: 'Maat', complaint: 'Klacht', 'damaged-item': 'Beschadigd', payment: 'Betaling', other: 'Overig' };
+  const MAIL_ST_NL = { draft: 'Concept klaar', handoff: 'Vraag aan team', new: 'Nieuw', sent: 'Verstuurd', ignored: 'Genegeerd', noise: 'Ruis' };
+  async function viewMail() {
+    const mb = S.brand || S.setBrand;
+    const extra = `<div class="seg" role="group" aria-label="Status">${[['todo', 'Te doen'], ['sent', 'Verstuurd'], ['ignored', 'Genegeerd'], ['noise', 'Ruis']].map(([k, l]) => `<button type="button" data-ms="${k}" aria-pressed="${S.mailStatus === k}">${l}</button>`).join('')}</div>`;
+    const body = shell('Mail', `${S.brand ? BR[S.brand].name : 'Beide merken'} · info@-inbox`, extra);
+    $$('[data-ms]').forEach((b) => (b.onclick = () => { S.mailStatus = b.dataset.ms; S.mailSel = null; viewMail(); }));
+    body.innerHTML = '<p class="hint">Laden…</p>';
+    const r = await api('mails', { q: `&status=${S.mailStatus}${S.brand ? `&brand=${S.brand}` : ''}${S.mailCat ? `&category=${S.mailCat}` : ''}` });
+    if (S.view !== 'mail' || !r.rows) return;
+    const linked = Object.fromEntries((r.accounts || []).map((a) => [a.brand, a]));
+    const st = S.settings[mb] || {};
+    const conn = ['flipnsleep', 'bugaway'].map((k) => linked[k]
+      ? `<span class="chip" title="Laatst gecontroleerd ${linked[k].last_check ? when(linked[k].last_check) : 'nog niet'}"><span class="dot ${BR[k].dot}"></span>${esc(linked[k].email)}</span>`
+      : owner() ? `<button class="btn" data-gconnect="${k}" type="button">Koppel Gmail ${BR[k].name}</button>` : `<span class="chip">${BR[k].name} niet gekoppeld</span>`).join('');
+    body.innerHTML = `<div class="mail-top"><div class="chips">${conn}</div>
+        ${owner() ? `<label class="switch"><input type="checkbox" id="autoReply" ${st.mail_autoreply ? 'checked' : ''}><span>Korte vragen zelf beantwoorden (${BR[mb].name})</span></label>` : ''}</div>
+      <div class="chips" role="group" aria-label="Categorie"><button class="chip" data-mc="" aria-pressed="${!S.mailCat}">Alles</button>${r.categories.map((c) => `<button class="chip" data-mc="${c}" aria-pressed="${S.mailCat === c}">${MAIL_CAT_NL[c] || c}</button>`).join('')}</div>
+      <div class="mail-grid"><div class="panel mail-list">${r.rows.length ? r.rows.map((m) => `<button class="row" data-mail="${m.id}" aria-current="${S.mailSel === m.id}">
+          <span class="dot ${BR[m.brand].dot}"></span><span class="name">${esc(m.from_name || m.from_email)}</span><span class="time">${when(m.received_at)}</span>
+          <span class="sub"><span class="tagline">${esc(m.subject || '(geen onderwerp)')}</span></span>
+          <span class="sub"><span>${MAIL_ST_NL[m.status] || m.status}</span>${m.category ? `<span>${MAIL_CAT_NL[m.category] || m.category}</span>` : ''}${m.sentiment === 'negative' ? '<span>Ontevreden</span>' : ''}</span></button>`).join('')
+        : `<div class="empty">${Object.keys(linked).length ? 'Niets in deze lijst' : 'Koppel eerst een Gmail-inbox'}</div>`}</div>
+      <div class="panel mail-detail" id="mailDetail"><div class="empty">Kies een mail</div></div></div>`;
+    $$('[data-mc]').forEach((b) => (b.onclick = () => { S.mailCat = b.dataset.mc; viewMail(); }));
+    $$('[data-mail]').forEach((b) => (b.onclick = () => { S.mailSel = +b.dataset.mail; $$('[data-mail]').forEach((x) => x.setAttribute('aria-current', x === b)); openMail(S.mailSel); }));
+    $$('[data-gconnect]').forEach((b) => (b.onclick = async () => { const x = await api('gmail_connect', { body: { brand: b.dataset.gconnect } }); if (x.url) location.href = x.url; }));
+    if ($('#autoReply')) $('#autoReply').onchange = async (e) => { const save0 = S.setBrand; S.setBrand = mb; await save({ mail_autoreply: e.target.checked }); S.setBrand = save0; };
+    if (S.mailSel) openMail(S.mailSel);
+  }
+  async function openMail(id) {
+    const box = $('#mailDetail');
+    box.innerHTML = '<p class="hint">Laden…</p>';
+    const r = await api('mail', { q: `&id=${id}` });
+    if (!r.mail || S.mailSel !== id) return;
+    const m = r.mail;
+    const open = ['draft', 'handoff', 'new'].includes(m.status);
+    box.innerHTML = `<div class="mail-head"><b>${esc(m.subject || '(geen onderwerp)')}</b><span class="muted">${esc(m.from_name || '')} &lt;${esc(m.from_email)}&gt; · ${nlDay.format(new Date(m.received_at))}, ${nl.format(new Date(m.received_at))}${m.verified_sender ? '' : ' · afzender niet geverifieerd'}</span></div>
+      ${m.reason ? `<p class="summary">${esc(m.reason)}</p>` : ''}
+      <div class="mail-body">${linkify(m.body || '')}</div>
+      ${r.orders && r.orders.length ? `<details class="mail-orders"><summary>${r.orders.length} bestelling${r.orders.length > 1 ? 'en' : ''} van deze klant</summary>${r.orders.map((o) => `<div class="order"><div class="order-top"><b>${esc(o.name)}</b><span class="mono">${esc(o.total)}</span></div><span class="muted" style="font-size:12px">${nlDay.format(new Date(o.placed))} · ${esc(o.fulfillment)}</span><span class="links"><a href="${esc(o.url)}" target="_blank" rel="noopener">Openen</a><a href="${esc(o.returnUrl)}" target="_blank" rel="noopener">Retour starten</a><a href="${esc(o.refundUrl)}" target="_blank" rel="noopener">Terugbetalen</a></span></div>`).join('')}</details>` : ''}
+      ${open ? `<label class="mail-reply">Antwoord<span class="hint">${m.status === 'handoff' ? 'De agent wist het antwoord niet. Typ het antwoord, of antwoord in Telegram op het vastgezette bericht.' : 'Voorstel van de agent. Pas aan waar nodig; zo gaat hij de deur uit.'}</span><textarea id="mailText" rows="12">${esc(m.draft || '')}</textarea></label>
+        <div class="mail-actions"><button class="btn primary" id="mailSend" type="button">Versturen</button><button class="btn" id="mailIgnore" type="button">Geen antwoord nodig</button><button class="btn ghost" id="mailNoise" type="button">Is ruis</button></div>`
+      : m.draft ? `<div class="mail-sent"><span class="hint">${m.status === 'sent' ? `Verstuurd${m.handled_by ? ` door ${esc(m.handled_by === 'agent' ? 'de agent' : m.handled_by)}` : ''}${m.sent_at ? `, ${nlDay.format(new Date(m.sent_at))} ${nl.format(new Date(m.sent_at))}` : ''}` : esc(MAIL_ST_NL[m.status] || '')}</span><div class="mail-body">${linkify(m.draft)}</div></div>` : ''}`;
+    if (!open) return;
+    const done = (msg) => { toast(msg); S.mailSel = null; viewMail(); };
+    $('#mailSend').onclick = async (e) => { e.target.disabled = true; e.target.textContent = 'Versturen…'; const x = await api('mail_send', { body: { id, text: $('#mailText').value } }); if (x.ok) done('Verstuurd'); else { e.target.disabled = false; e.target.textContent = 'Versturen'; } };
+    $('#mailIgnore').onclick = async () => { const x = await api('mail_ignore', { body: { id } }); if (x.ok) done('Gemarkeerd als afgehandeld'); };
+    $('#mailNoise').onclick = async () => { const x = await api('mail_noise', { body: { id } }); if (x.ok) done('Gemarkeerd als ruis'); };
   }
 
   async function save(patch) {

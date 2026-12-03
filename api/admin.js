@@ -10,6 +10,9 @@ import { runSetup } from '../lib/setup.js';
 import { runAgent } from '../lib/agent.js';
 import { summarize, TOPICS } from '../lib/insights.js';
 import { clean } from '../lib/http.js';
+import { authUrl, googleCreds, sendReply, label } from '../lib/gmail.js';
+import { sendTeamAnswer, learnStyle, unpinFor, MAIL_CATEGORIES } from '../lib/mailagent.js';
+import { sign } from '../lib/crypt.js';
 
 const out = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
@@ -42,6 +45,26 @@ export async function GET(request) {
   if (!me) return out({ error: 'auth' }, 401);
 
   if (action === 'me') return out({ name: me.name, role: me.role, team: team().map((t) => ({ name: t.name, role: t.role })), topics: TOPICS });
+
+  // Mail: lijst per merk en status, en de gekoppelde inboxen.
+  if (action === 'mails') {
+    const f = { order: 'received_at.desc', limit: '200', select: 'id,brand,from_name,from_email,subject,received_at,kind,category,sentiment,complexity,status,reason,handled_by,sent_at' };
+    if (brandKey(q('brand'))) f.brand = `eq.${q('brand')}`;
+    const st = q('status');
+    if (st === 'todo') f.status = 'in.(draft,handoff,new)';
+    else if (['sent', 'ignored', 'noise'].includes(st)) f.status = `eq.${st}`;
+    if (MAIL_CATEGORIES.includes(q('category'))) f.category = `eq.${q('category')}`;
+    const [rows, accounts] = await Promise.all([db.select('emails', f), db.select('mail_accounts', { select: 'brand,email,last_check,connected_at' })]);
+    return out({ rows, accounts, categories: MAIL_CATEGORIES, google: Object.fromEntries(Object.keys(BRANDS).map((k) => [k, Boolean(googleCreds(brand(k)).id && googleCreds(brand(k)).secret)])) });
+  }
+  if (action === 'mail') {
+    const row = await db.one('emails', { id: `eq.${parseInt(q('id'), 10) || 0}` });
+    if (!row) return out({ error: 'not found' }, 404);
+    const thread = await db.select('emails', { thread_id: `eq.${row.thread_id}`, order: 'received_at.asc', select: 'id,from_name,body,received_at,status,draft,sent_at,handled_by' });
+    let orders = null;
+    if (row.from_email) { try { orders = (await customerContext(brand(row.brand), row.from_email)).orders.slice(0, 5); } catch { orders = null; } }
+    return out({ mail: row, thread, orders });
+  }
 
   if (action === 'list') {
     const f = { order: 'updated_at.desc', limit: '200', select: LIST_FIELDS };
@@ -203,6 +226,38 @@ export async function POST(request) {
     const answer = clean(body.answer, 3000);
     if (!answer) return out({ error: 'empty' }, 400);
     return out(await db.insert('knowledge', { brand: c.brand, question: clean(body.question || prev?.content || '', 500), answer, kind: 'faq', status: 'approved', decided_by: me.name, source_conversation: c.id }));
+  }
+
+  // Gmail koppelen: link naar Google (met ondertekende state), terugkomst via /api/google.
+  if (action === 'gmail_connect') {
+    if (!owner) return out({ error: 'forbidden' }, 403);
+    const b = brand(brandKey(body.brand));
+    if (!b) return out({ error: 'brand' }, 400);
+    if (!googleCreds(b).id) return out({ error: `Zet eerst ${b.ticketPrefix}_GOOGLE_CLIENT_ID en _SECRET in Vercel` }, 400);
+    const u = new URL(request.url);
+    return out({ url: authUrl(b, `${u.protocol}//${u.host}/api/google`, sign(`${b.key}|${Date.now()}`)) });
+  }
+  if (action === 'mail_learn') {
+    if (!owner) return out({ error: 'forbidden' }, 403);
+    const b = brand(brandKey(body.brand));
+    if (!b) return out({ error: 'brand' }, 400);
+    return out({ style: await learnStyle(b) });
+  }
+  if (['mail_send', 'mail_ignore', 'mail_noise'].includes(action)) {
+    const row = await db.one('emails', { id: `eq.${parseInt(body.id, 10) || 0}` });
+    if (!row) return out({ error: 'not found' }, 404);
+    const b = brand(row.brand);
+    if (action === 'mail_send') {
+      const text = clean(body.text, 8000);
+      if (!text) return out({ error: 'empty' }, 400);
+      // Uit het dashboard gaat de tekst precies zo de deur uit als hij er staat.
+      await sendTeamAnswer(b, row, text, me.name, { polish: false });
+      return out({ ok: true });
+    }
+    await db.update('emails', { id: `eq.${row.id}` }, { status: action === 'mail_noise' ? 'noise' : 'ignored', handled_by: me.name, ...(action === 'mail_noise' ? { kind: 'noise' } : {}) });
+    if (action === 'mail_noise') await label(b, row.gmail_id, 'Agent/Ruis').catch(() => {});
+    await unpinFor(b, row);
+    return out({ ok: true });
   }
 
   if (action === 'setup') {

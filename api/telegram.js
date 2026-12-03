@@ -1,7 +1,8 @@
 // Telegram-webhook (één per merk: /api/telegram?brand=flipnsleep). Telegram stuurt het
 // geheim mee in X-Telegram-Bot-Api-Secret-Token; zonder het juiste geheim doen we niets.
 import { brand } from '../lib/brands.js';
-import { conv } from '../lib/db.js';
+import { db, conv } from '../lib/db.js';
+import { sendTeamAnswer } from '../lib/mailagent.js';
 import { tg, controls } from '../lib/telegram.js';
 import { teamReply, takeOver, backToAgent, resolve, decideKnowledge } from '../lib/actions.js';
 
@@ -54,6 +55,18 @@ async function handle(b, u) {
     if (act === 'done') await resolve(c, who);
     if (q.message) await t.setButtons(q.message.message_id, controls(c.id, label));
     return;
+  }
+
+  // Antwoord (reply) op een mailvraag in "Mail en social": de agent maakt er een mail van en verstuurt hem.
+  const replied = msg?.reply_to_message?.message_id;
+  if (msg && !msg.from?.is_bot && replied && msg.text && !msg.text.startsWith('/')) {
+    const row = await db.one('emails', { brand: `eq.${b.key}`, tg_message_id: `eq.${replied}` });
+    if (row) {
+      if (row.status === 'sent') { await t.react(msg.message_id, '👌'); return; }
+      await sendTeamAnswer(b, row, msg.text.slice(0, 3000), nameOf(msg.from));
+      await t.react(msg.message_id, '👍');
+      return;
+    }
   }
 
   // Gewoon bericht in een onderwerp = antwoord aan de klant.
