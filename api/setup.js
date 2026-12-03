@@ -23,7 +23,7 @@ export async function GET(request) {
   }
   report.algemeen = {
     supabase: Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.SUPABASE_ANON_KEY),
-    anthropic: Boolean(process.env.ANTHROPIC_API_KEY), brevo: Boolean(process.env.BREVO_API_KEY), admins: process.env.ADMIN_USERS ? 'ingesteld' : 'ontbreekt',
+    anthropic: Boolean(process.env.ANTHROPIC_API_KEY), brevo: { flipnsleep: Boolean(brand('flipnsleep').brevoKey()), bugaway: Boolean(brand('bugaway').brevoKey()) }, admins: process.env.ADMIN_USERS ? 'ingesteld' : 'ontbreekt',
   };
   return new Response(JSON.stringify(report, null, 2), { headers: { 'Content-Type': 'application/json' } });
 }
