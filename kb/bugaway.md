@@ -484,3 +484,24 @@ Yes. The mesh was originally developed as anti-mosquito netting and also blocks 
 ## Privacy
 
 Order data (name, email, address) is used to process and ship orders and for order updates. Data is never sold. EU visitors can ask to view, correct or delete their data via info@bugawaygear.com; we respond within 30 days.
+
+## Which insects does Bug Away stop? (sizes compared with the < 0.6 mm mesh openings)
+Bug Away is made for ticks, mosquitoes, no-see-ums and spiders, plus black flies. It works by size: anything clearly larger than the 0.6 mm openings cannot get through. Use this to answer "does it work against X?" questions. Be honest about the limits and never promise 100% protection.
+
+Stopped (clearly larger than the openings):
+- Mosquitoes (about 3 to 6 mm).
+- No-see-ums / biting midges (about 1 to 2 mm, average 1.5 mm). Normal window screen lets them through; no-see-um-grade mesh like ours is made for exactly these.
+- Black flies (about 1.5 to 5 mm).
+- Sand flies (phlebotomine, about 1.5 to 4 mm).
+- Ticks: adults and nymphs (a nymph is about the size of a poppy seed, 1 to 2 mm). Tick larvae ("seed ticks") are the smallest stage, roughly the size of a grain of sand; they are mostly stopped as well, but they are close to the mesh size, so always advise the usual tick check after time outdoors.
+- Spiders (only the tiniest just-hatched spiderlings come near the mesh size).
+- Horse flies, deer flies, wasps, bees, ants, fleas (about 1.5 to 3 mm) and other larger insects cannot get through the mesh.
+
+Not stopped by mesh, be honest:
+- Chiggers (harvest mite larvae) are about 0.2 mm, much smaller than the openings. They can pass through any mesh, including ours. Advise sealing gaps, a shower after being outdoors and asking the team if chiggers are the main concern.
+- Anything that can reach skin where the mesh is not worn: face (unless the hood is closed), hands, and gaps at cuffs or the waist.
+
+Fit matters (bites through mesh):
+- A mosquito's mouthpart can reach skin through any thin fabric or mesh that lies tight against the skin. Bug Away is meant to be worn loose, over a normal layer of clothes, so the mesh stands off the skin. That is why we advise sizing up rather than down.
+
+Never make medical claims (no "prevents Lyme disease"); say it is a physical barrier that keeps insects off your skin.
