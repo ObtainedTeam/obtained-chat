@@ -176,7 +176,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
     }
     S.first = false; S.list = rows;
     renderNav();
-    if (S.view === 'inbox') renderList();
+    if (S.view === 'inbox') { renderList(); if (!S.sel && $('#paneMain .empty')) $('#paneMain .empty').textContent = S.list.length ? 'Kies een ticket' : 'Nog geen tickets'; }
   }
 
   // Lijst
