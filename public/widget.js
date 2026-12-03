@@ -34,7 +34,7 @@
     '.panel{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 72px);z-index:2147483000;width:380px;max-width:calc(100vw - 32px);height:min(620px,calc(100dvh - 120px));background:#fff;color:#1d1d1f;border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.28);display:flex;flex-direction:column;overflow:hidden;font-size:15px;line-height:1.45}' +
         '@media (max-width:520px){.panel{right:0;left:0;bottom:0;width:100%;max-width:100%;height:100dvh;border-radius:0}.fab.is-open{display:none}}' +
     '.head{background:' + T.ink + ';color:#fff;padding:16px 18px;display:flex;align-items:center;gap:12px}' +
-    '.head b{display:block;font-size:16px}.head small{opacity:.8;font-size:12.5px}.head .x{margin-left:auto;background:none;border:0;color:#fff;width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:22px}' +
+    '.head b{display:block;font-size:16px}.head small{opacity:.8;font-size:12.5px}.head .new{margin-left:auto;background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:16px;padding:0 12px;height:32px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}.head .new:hover{background:rgba(255,255,255,.24)}.head .x{background:none;border:0;color:#fff;width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:22px}' +
     '.dot{width:10px;height:10px;border-radius:50%;background:#3ddc84;flex:none}' +
     '.log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background:' + T.soft + '33;overscroll-behavior:contain}' +
     '.m{max-width:85%;padding:10px 14px;border-radius:18px;white-space:pre-wrap;word-wrap:break-word}' +
@@ -69,7 +69,7 @@
     '</style>' +
     '<button class="fab" type="button" aria-label="Chat with ' + T.name + '" aria-expanded="false"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="badge" hidden></span></button>' +
     '<section class="panel" role="dialog" aria-label="' + T.name + ' chat" hidden>' +
-    '<div class="head"><span class="dot" aria-hidden="true"></span><div><b>' + T.name + ' support</b><small class="sub">AI assistant \u00b7 team on standby</small></div><button class="x" type="button" aria-label="Close chat">\u00d7</button></div>' +
+    '<div class="head"><span class="dot" aria-hidden="true"></span><div><b>' + T.name + ' support</b><small class="sub">AI assistant \u00b7 team on standby</small></div><button class="new" type="button" hidden>New question</button><button class="x" type="button" aria-label="Close chat">\u00d7</button></div>' +
     '<form class="intro" novalidate><h2>Questions? Ask us.</h2><p>Orders, products, sizes, shipping and returns: we answer straight away.</p>' +
     '<div class="ai">You\'ll chat with our <b>AI assistant</b> first. A member of the ' + T.name + ' team can join at any time, and if the assistant can\'t help, the team replies by email.</div>' +
     '<label>Your name<input name="name" autocomplete="name" required maxlength="80"></label>' +
@@ -82,7 +82,7 @@
     '</section>';
 
   var $ = function (s) { return root.querySelector(s); };
-  var fab = $('.fab'), panel = $('.panel'), intro = $('.intro'), log = $('.log'), foot = $('.foot'), ta = $('textarea'), badge = $('.badge'), sub = $('.sub');
+  var fab = $('.fab'), panel = $('.panel'), intro = $('.intro'), log = $('.log'), foot = $('.foot'), ta = $('textarea'), badge = $('.badge'), sub = $('.sub'), newBtn = $('.new'), ticket = null;
 
   function esc(s) { return String(s || '').replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function rich(s) {
@@ -127,7 +127,10 @@
     render();
   }
 
-  function setMode(mode) { sub.textContent = mode === 'human' ? 'Chatting with the ' + T.name + ' team' : 'AI assistant \u00b7 team on standby'; }
+  var mode = 'agent';
+  function setTicket(t) { if (t) ticket = t; }
+  function setMode(m) { if (m) mode = m; sub.textContent = (mode === 'human' ? 'Chatting with the ' + T.name + ' team' : 'AI assistant \u00b7 team on standby') + (ticket ? ' \u00b7 ' + ticket : ''); }
+  function useSession(s2) { session = { id: s2.id, token: s2.token }; store.set(session); setTicket(s2.ticket); newBtn.hidden = false; setMode(); schedule(); }
 
   function req(path, opts) {
     return fetch(API + path, opts).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw j; return j; }); });
@@ -136,7 +139,7 @@
   function poll() {
     if (!session) return;
     req('/api/poll?id=' + encodeURIComponent(session.id) + '&token=' + encodeURIComponent(session.token) + '&after=' + lastId)
-      .then(function (r) { add(r.messages); setMode(r.mode); })
+      .then(function (r) { setTicket(r.ticket); add(r.messages); setMode(r.mode); })
       .catch(function (e) { if (e && e.error === 'session') { store.clear(); session = null; msgs = []; lastId = 0; showIntro(); } });
   }
   function schedule() { clearInterval(pollTimer); if (session) pollTimer = setInterval(poll, open ? 3000 : 20000); }
@@ -161,9 +164,18 @@
     if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err.textContent = 'Please enter your name and a valid email address.'; return; }
     err.textContent = ''; btn.disabled = true; btn.textContent = 'Starting\u2026';
     req('/api/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ brand: BRAND, name: name, email: email, page: location.href }) })
-      .then(function (r) { session = { id: r.id, token: r.token }; store.set(session); add(r.messages); showChat(); schedule(); ta.focus(); })
+      .then(function (r) { useSession(r); add(r.messages); showChat(); ta.focus(); })
       .catch(function (x) { err.textContent = (x && x.error) || 'Something went wrong. Please email ' + T.email + '.'; })
       .then(function () { btn.disabled = false; btn.textContent = 'Start chat'; });
+  });
+
+  newBtn.addEventListener('click', function () {
+    if (!session || busy) return;
+    newBtn.disabled = true;
+    req('/api/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ brand: BRAND, previous: session, page: location.href }) })
+      .then(function (r) { useSession(r); msgs.push({ id: 0, role: 'system', content: 'New ticket ' + r.ticket + ' started.' }); add(r.messages); ta.focus(); })
+      .catch(function () {})
+      .then(function () { newBtn.disabled = false; });
   });
 
   function send() {
@@ -173,7 +185,7 @@
     var temp = { id: 0, role: 'customer', content: text };
     msgs.push(temp); busy = true; render();
     req('/api/message', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: session.id, token: session.token, text: text }) })
-      .then(function (r) { msgs = msgs.filter(function (m) { return m !== temp; }); busy = false; add(r.messages); setMode(r.mode); })
+      .then(function (r) { msgs = msgs.filter(function (m) { return m !== temp; }); busy = false; if (r.session) useSession(r.session); add(r.messages); setMode(r.mode); })
       .catch(function (x) { busy = false; msgs.push({ id: 0, role: 'system', content: (x && x.error && x.error.length > 12 ? x.error : 'Message not sent. Please try again or email ' + T.email + '.') }); render(); });
   }
   foot.addEventListener('submit', function (e) { e.preventDefault(); send(); });
@@ -188,5 +200,5 @@
     b.textContent = 'Added \u2713'; b.disabled = true;
   });
 
-  if (session) { poll(); schedule(); }
+  if (session) { newBtn.hidden = false; poll(); schedule(); }
 })();

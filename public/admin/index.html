@@ -104,7 +104,8 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
 (async function () {
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const BR = { flipnsleep: ['fns', "flip'nsleep"], bugaway: ['ba', 'Bug Away'] };
+  const BR = { flipnsleep: ['fns', "flip'nsleep", 'FNS'], bugaway: ['ba', 'Bug Away', 'BA'] };
+  const tk = (c) => `${BR[c.brand][2]}-${c.ticket_no}`;
   const fmt = (t) => new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(t));
   const cfg = await fetch('/api/admin?action=config').then((r) => r.json());
   const sb = supabase.createClient(cfg.supabaseUrl, cfg.anonKey);
@@ -172,7 +173,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
     $('#list').innerHTML = rows.length ? rows.map((c) => {
       const [cls, label] = statusOf(c);
       return `<button class="item" data-id="${c.id}" aria-current="${sel === c.id}"><span class="r1"><span class="chip ${BR[c.brand][0]}">${BR[c.brand][1]}</span><b>${esc(c.name)}</b></span>
-        <span class="r2"><span class="st ${cls}">${esc(label)}</span>${c.purchased ? '<span class="st buy">Gekocht</span>' : ''}<span>${fmt(c.updated_at)}</span></span></button>`;
+        <span class="r2"><span>${tk(c)}</span><span class="st ${cls}">${esc(label)}</span>${c.purchased ? '<span class="st buy">Gekocht</span>' : ''}<span>${fmt(c.updated_at)}</span></span></button>`;
     }).join('') : '<p style="opacity:.6;padding:12px">Geen gesprekken.</p>';
     $('#list').querySelectorAll('.item').forEach((b) => b.addEventListener('click', () => open(b.dataset.id)));
   }
@@ -185,14 +186,14 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
     if (id !== sel || !r.conversation) return;
     const c = r.conversation, msgs = r.messages;
     const newest = msgs.length ? msgs[msgs.length - 1].id : 0;
-    if (!full && newest === lastMsg && $('#thread')) { renderTop(c); renderInfo(c); return; }
+    if (!full && newest === lastMsg && $('#thread')) { renderTop(c); renderInfo(c, r.history); return; }
     lastMsg = newest;
     const keep = $('#compose') ? $('#compose').value : '';
     $('#main').innerHTML = `<div class="top"><button class="back" aria-label="Terug">‹</button><h2 id="ttl"></h2><div class="acts" id="acts"></div></div>
       <div class="thread" id="thread" role="log"></div>
       <form class="compose" id="cform"><textarea id="compose" rows="1" placeholder="Antwoord aan de klant… (Enter = versturen)" aria-label="Antwoord"></textarea><button class="pri" type="submit">Versturen</button></form>`;
     $('#compose').value = keep;
-    renderTop(c); renderInfo(c);
+    renderTop(c); renderInfo(c, r.history);
     $('#thread').innerHTML = msgs.map((m) => {
       const who = m.role === 'customer' ? c.name : m.role === 'agent' ? 'AI-agent' : m.role === 'human' ? (m.author || 'Team') : '';
       const cards = m.cards && m.cards.length ? `<div class="mcards">🛍 Productkaarten: ${m.cards.map((x) => esc(x.name)).join(', ')}</div>` : '';
@@ -209,17 +210,19 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
   }
 
   function renderTop(c) {
-    $('#ttl').textContent = `${c.name} · ${BR[c.brand][1]}`;
+    $('#ttl').textContent = `${tk(c)} · ${c.name} · ${BR[c.brand][1]}`;
     const human = c.mode === 'human';
     $('#acts').innerHTML = `<button data-a="take" class="${human ? 'on' : ''}">${human ? `Overgenomen door ${esc(c.handled_by || '')}` : 'Overnemen'}</button>
       <button data-a="agent">Terug naar agent</button><button data-a="done">Afgehandeld</button>`;
     $('#acts').querySelectorAll('button').forEach((b) => b.addEventListener('click', async () => { b.disabled = true; await api(b.dataset.a, { body: { id: c.id } }); loadThread(true); refresh(); }));
   }
 
-  function renderInfo(c) {
+  function renderInfo(c, history = []) {
     $('#info').innerHTML = `<h3>Klant</h3><dl><dt>Naam</dt><dd>${esc(c.name)}</dd><dt>E-mail</dt><dd><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></dd><dt>Pagina</dt><dd>${esc(c.page_url || '-')}</dd><dt>Gestart</dt><dd>${fmt(c.created_at)}</dd></dl>
       <h3>Status</h3><dl><dt>Status</dt><dd>${statusOf(c)[1]}</dd><dt>Overgenomen</dt><dd>${esc(c.handled_by || '-')}</dd><dt>Afgehandeld</dt><dd>${esc(c.resolved_by || '-')}</dd>
-      <dt>Gekocht</dt><dd>${c.purchased ? `Ja, ${esc(c.order_name)} (${esc(c.order_total)})` : 'Nee'}</dd><dt>Berichten</dt><dd>${c.message_count}</dd></dl>`;
+      <dt>Gekocht</dt><dd>${c.purchased ? `Ja, ${esc(c.order_name)} (${esc(c.order_total)})` : 'Nee'}</dd><dt>Berichten</dt><dd>${c.message_count}</dd><dt>Order geverifieerd</dt><dd>${c.verified_order ? '#' + esc(c.verified_order) : '-'}</dd></dl>
+      <h3>Eerdere tickets</h3>${history.length ? history.map((h) => `<p style="margin:0 0 6px"><button class="hist" data-id="${h.id}" style="border:0;background:none;color:var(--acc);padding:0;font:inherit;cursor:pointer">${BR[c.brand][2]}-${h.ticket_no}</button> · ${fmt(h.created_at)} · ${esc(h.status)}</p>`).join('') : '<p style="color:var(--ink2)">Geen</p>'}`;
+    $('#info').querySelectorAll('.hist').forEach((b) => b.addEventListener('click', () => open(b.dataset.id)));
   }
 
   async function showKb() {

@@ -30,7 +30,7 @@ export async function GET(request) {
 
   if (action === 'me') return out({ name: me });
   if (action === 'list') {
-    const f = { order: 'updated_at.desc', limit: '150', select: 'id,brand,name,email,status,mode,handled_by,resolved_by,purchased,order_name,order_total,message_count,created_at,updated_at' };
+    const f = { order: 'updated_at.desc', limit: '150', select: 'id,ticket_no,brand,name,email,status,mode,handled_by,resolved_by,purchased,order_name,order_total,message_count,created_at,updated_at' };
     const brandF = u.searchParams.get('brand');
     if (brandF === 'flipnsleep' || brandF === 'bugaway') f.brand = `eq.${brandF}`;
     return out(await db.select('conversations', f));
@@ -41,7 +41,8 @@ export async function GET(request) {
     const c = await conv.get(id);
     if (!c) return out({ error: 'not found' }, 404);
     delete c.token;
-    return out({ conversation: c, messages: await conv.messages(id) });
+    const history = await db.select('conversations', { brand: `eq.${c.brand}`, email: `eq.${c.email}`, id: `neq.${c.id}`, order: 'created_at.desc', limit: '20', select: 'id,ticket_no,status,created_at' });
+    return out({ conversation: c, messages: await conv.messages(id), history });
   }
   if (action === 'knowledge') {
     return out(await db.select('knowledge', { order: 'id.desc', limit: '200', status: `in.(pending,approved)` }));

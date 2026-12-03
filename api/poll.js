@@ -1,5 +1,7 @@
 // De widget vraagt elke paar seconden of er nieuwe berichten zijn (bijv. van Tom of Yannick).
 import { conv } from '../lib/db.js';
+import { brand } from '../lib/brands.js';
+import { ticketCode } from '../lib/mail.js';
 import { json, preflight, publicMsg } from '../lib/http.js';
 import { authed } from './message.js';
 
@@ -11,5 +13,5 @@ export async function GET(request) {
   if (!c) return json(request, { error: 'session' }, 401);
   const after = Math.max(0, parseInt(u.searchParams.get('after') || '0', 10) || 0);
   const msgs = await conv.messages(c.id, after);
-  return json(request, { messages: msgs.map(publicMsg), mode: c.mode, status: c.status, name: c.name });
+  return json(request, { messages: msgs.map(publicMsg), mode: c.mode, status: c.status, name: c.name, ticket: ticketCode(brand(c.brand), c) });
 }
