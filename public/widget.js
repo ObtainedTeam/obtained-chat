@@ -137,6 +137,8 @@
     var fresh = 0;
     (list || []).forEach(function (m) {
       if (m.id && msgs.some(function (x) { return x.id === m.id; })) return;
+      // Eigen bericht dat al als voorlopige kopie in beeld staat: die kopie vervangen, niet dubbel tonen.
+      if (m.role === 'customer') msgs = msgs.filter(function (x) { return !(x.id === 0 && x.role === 'customer' && x.content === m.content); });
       msgs.push(m); if (m.id > lastId) lastId = m.id; if (m.role !== 'customer') fresh++;
     });
     if (fresh && !open) { unread += fresh; badge.textContent = unread; badge.hidden = false; }

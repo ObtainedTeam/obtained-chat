@@ -336,6 +336,9 @@ Free both ways across the United States and Canada, within the 100-night trial. 
 **What warranty do I get?**
 Every flip'nsleep product comes with a 2-year warranty on materials and workmanship, on top of the 100-night trial. If anything fails within two years, we repair, replace or refund it.
 
+**Is the filling recycled? Isn't that dirty or unhygienic?**
+Yes, the filling is recycled shredded memory foam (35–40D), and no, it is not dirty. Before it goes into the pillow, the recycled foam is cleaned with non-harmful agents. The foam is CertiPUR-US certified (tested for harmful substances: no PBDE/TDCPP/TCEP flame retardants, no heavy metals, low VOC) and the fabrics are OEKO-TEX Standard 100 certified, which means they are tested for harmful substances too. Every pillow is new, and the outer cover zips off and is machine-washable at 40°C / 104°F.
+
 **Is the foam safe?**
 The foam is CertiPUR-US certified (no PBDE/TDCPP/TCEP flame retardants, no heavy metals, low VOC) and the fabrics are OEKO-TEX Standard 100 certified.
 
