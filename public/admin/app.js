@@ -501,7 +501,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
       <form class="panel form" id="wForm"><h2>Welkomstbericht</h2><label>Eigen tekst<span class="hint">Leeg laten voor de standaardtekst. De melding dat het een AI is staat er altijd onder.</span><textarea name="welcome" rows="3" maxlength="500" placeholder="Bijv. Vragen over je bestelling of welk kussen bij je past? Ik help je graag.">${esc(s.welcome)}</textarea></label>
         <h2 style="margin-top:12px">Proactieve berichten</h2><p class="hint" style="margin:-8px 0 0">Na een aantal seconden op een pagina verschijnt een klein bericht naast de chatknop. Pagina is een deel van het adres, bijvoorbeeld /product of /checkout. "exit" toont het bericht als iemand de pagina wil verlaten.</p>
         ${listEditor('trig', s.triggers || [], [['path', 'Pagina', 'text'], ['delay', 'Seconden', 'number'], ['message', 'Bericht', 'text']], 'Bericht toevoegen')}
-        <h2 style="margin-top:12px">Formulier en talen</h2><p class="hint" style="margin:-8px 0 0">Voor de chat start vraagt de widget naam en e-mailadres, met een link naar het privacybeleid. De assistent antwoordt automatisch in de taal van de klant. Kleuren en lettertype volgen de huisstijl van ${BR[S.setBrand].name}.</p>
+        <h2 style="margin-top:12px">Formulier en talen</h2><p class="hint" style="margin:-8px 0 0">De chat vraagt pas om naam en e-mailadres als een vraag naar het team gaat of bij een orderstatus, met een link naar het privacybeleid. De assistent antwoordt automatisch in de taal van de klant. Kleuren en lettertype volgen de huisstijl van ${BR[S.setBrand].name}.</p>
         ${owner() ? '<div><button class="btn primary">Opslaan</button></div>' : ''}</form>`;
     bindSeg(viewWidget);
     $('#wForm').onsubmit = async (e) => { e.preventDefault(); const f = new FormData(e.target); await save({ welcome: f.get('welcome').trim(), triggers: readList('trig', ['delay']).map((t) => ({ ...t, delay: Math.max(0, Math.min(600, t.delay || 0)) })) }); };
@@ -515,7 +515,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
         <div class="panel"><h2>Team</h2>${S.team.map((t) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><span class="avatar">${esc(initials(t.name))}</span><span>${esc(t.name)}</span><span class="muted" style="margin-left:auto;font-size:13px">${t.role === 'owner' ? 'Eigenaar' : 'Medewerker'}</span></div>`).join('')}
           <p class="hint" style="margin:12px 0 0">Eigenaren mogen alles. Medewerkers beantwoorden tickets, maar wijzigen geen instellingen, kennis of privacygegevens. Een nieuw teamlid: uitnodigen in Supabase en toevoegen aan ADMIN_USERS in Vercel (met ":agent" voor een medewerker).</p></div>
         <div class="panel"><h2>Koppelingen</h2><dl class="kv" style="grid-template-columns:120px 1fr">
-          <dt>Shopify</dt><dd>Gekoppeld, alleen lezen (orders en klanten)</dd><dt>Telegram</dt><dd>Gekoppeld, een groep per merk</dd><dt>E-mail</dt><dd>Via Brevo, voor doorzetten en codes</dd><dt>WhatsApp</dt><dd class="muted">Niet gekoppeld</dd><dt>Helpdesk</dt><dd>Via de webhook hieronder</dd></dl></div>
+          <dt>Shopify</dt><dd>Gekoppeld, alleen lezen (orders en klanten)</dd><dt>Telegram</dt><dd>Gekoppeld, een groep per merk</dd><dt>E-mail</dt><dd>Via Brevo, voor doorzetten en codes</dd><dt>WhatsApp</dt><dd class="muted">Niet gekoppeld</dd><dt>Helpdesk</dt><dd>Via de webhook hieronder</dd></dl>${owner() ? '<div style="margin-top:12px"><button class="btn" id="setupBtn" type="button">Koppelingen controleren</button></div><div id="setupOut" class="hint" style="margin-top:8px" aria-live="polite"></div>' : ''}</div>
       </div>
       <div style="display:flex;gap:12px;align-items:center">${brandSeg()}<span class="hint">De instellingen hieronder gelden per merk</span></div>
       <form class="panel form" id="aForm">
@@ -525,6 +525,13 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
         ${owner() ? '<div><button class="btn primary">Opslaan</button></div>' : ''}</form>
       ${owner() ? `<form class="panel form" id="gdpr"><h2>Privacy (AVG)</h2><p class="hint" style="margin:-8px 0 0">Alle chatgegevens van een klant exporteren of definitief verwijderen, op e-mailadres.</p><div class="form-row"><label>E-mailadres<input name="email" type="email" required spellcheck="false"></label><label>Merk<select name="brand"><option value="flipnsleep">flip'nsleep</option><option value="bugaway">Bug Away</option></select></label></div><div style="display:flex;gap:8px"><button class="btn" data-g="exp">Exporteren</button><button class="btn danger" data-g="del">Verwijderen</button></div></form>` : ''}`;
     bindSeg(viewAdmin);
+    if ($('#setupBtn')) $('#setupBtn').onclick = async (e) => {
+      e.target.disabled = true; $('#setupOut').textContent = 'Controleren…';
+      const r = await api('setup', { body: {} });
+      const nm = { flipnsleep: "flip'nsleep", bugaway: 'Bug Away' };
+      $('#setupOut').innerHTML = Object.entries(r).filter(([k]) => nm[k]).map(([k, v]) => `<p style="margin:0 0 6px"><b>${nm[k]}</b>: Telegram ${esc(v.telegram)} · Shopify ${esc(v.shopify)}${v.shopifyWebhook ? ` · orderwebhook ${esc(v.shopifyWebhook)}` : ''} · Brevo ${esc(v.brevo)}</p>`).join('');
+      e.target.disabled = false;
+    };
     $('#aForm').onsubmit = async (e) => { e.preventDefault(); await save({ canned: readList('canned'), discounts: readList('disc'), webhook_url: e.target.webhook.value.trim() }); };
     if ($('#gdpr')) $$('#gdpr [data-g]').forEach((b) => (b.onclick = (e) => {
       e.preventDefault(); const f = new FormData($('#gdpr')); const email = String(f.get('email')).trim().toLowerCase(); if (!email) return;

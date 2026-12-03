@@ -6,6 +6,7 @@ import { brand, BRANDS } from '../lib/brands.js';
 import { teamReply, takeOver, backToAgent, resolve, decideKnowledge, assign } from '../lib/actions.js';
 import { customerContext } from '../lib/shopify.js';
 import { getSettings, saveSettings, DEFAULTS } from '../lib/settings.js';
+import { runSetup } from '../lib/setup.js';
 import { runAgent } from '../lib/agent.js';
 import { summarize, TOPICS } from '../lib/insights.js';
 import { clean } from '../lib/http.js';
@@ -202,6 +203,12 @@ export async function POST(request) {
     const answer = clean(body.answer, 3000);
     if (!answer) return out({ error: 'empty' }, 400);
     return out(await db.insert('knowledge', { brand: c.brand, question: clean(body.question || prev?.content || '', 500), answer, kind: 'faq', status: 'approved', decided_by: me.name, source_conversation: c.id }));
+  }
+
+  if (action === 'setup') {
+    if (!owner) return out({ error: 'forbidden' }, 403);
+    const u = new URL(request.url);
+    return out(await runSetup(`${u.protocol}//${u.host}`));
   }
 
   if (action === 'erase') {
