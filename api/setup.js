@@ -17,6 +17,8 @@ export async function GET(request) {
         body: JSON.stringify({ url: `${base}/api/telegram?brand=${key}`, secret_token: process.env.TELEGRAM_WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query'] }),
       }).then((x) => x.json());
       r.telegramWebhook = res.ok ? 'gekoppeld' : res.description;
+      const info = await fetch(`https://api.telegram.org/bot${token}/getWebhookInfo`).then((x) => x.json()).catch(() => null);
+      if (info && info.result) r.telegramStatus = { wachtend: info.result.pending_update_count, laatsteFout: info.result.last_error_message || null };
     } else r.telegramWebhook = 'token of TELEGRAM_WEBHOOK_SECRET ontbreekt';
     r.shopifyWebhookUrl = `${base}/api/shopify?brand=${key}`;
     report[key] = r;

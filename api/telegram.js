@@ -2,7 +2,7 @@
 // geheim mee in X-Telegram-Bot-Api-Secret-Token; zonder het juiste geheim doen we niets.
 import { brand } from '../lib/brands.js';
 import { conv } from '../lib/db.js';
-import { tg } from '../lib/telegram.js';
+import { tg, controls } from '../lib/telegram.js';
 import { teamReply, takeOver, backToAgent, resolve, decideKnowledge } from '../lib/actions.js';
 
 const nameOf = (u) => [u?.first_name, u?.last_name].filter(Boolean).join(' ') || u?.username || 'Team';
@@ -12,6 +12,13 @@ export async function POST(request) {
   const b = brand(new URL(request.url).searchParams.get('brand'));
   if (!b || request.headers.get('x-telegram-bot-api-secret-token') !== process.env.TELEGRAM_WEBHOOK_SECRET) return new Response('no', { status: 403 });
   const u = await request.json().catch(() => ({}));
+  // Altijd 200 teruggeven: bij een fout blijft Telegram anders hetzelfde bericht opnieuw sturen
+  // en komen alle volgende knoppen en antwoorden er niet meer door.
+  try { await handle(b, u); } catch (e) { console.error('telegram webhook', e); }
+  return ok();
+}
+
+async function handle(b, u) {
   const t = tg(b);
 
   // Hulpcommando om het groeps-ID te vinden bij het instellen.
@@ -22,9 +29,9 @@ export async function POST(request) {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ chat_id: msg.chat.id, message_thread_id: msg.message_thread_id, text: `Groeps-ID: ${msg.chat.id}` }),
     });
-    return ok();
+    return;
   }
-  if (String(msg?.chat?.id ?? u.callback_query?.message?.chat?.id) !== b.secret('telegramChat')) return ok();
+  if (String(msg?.chat?.id ?? u.callback_query?.message?.chat?.id) !== b.secret('telegramChat')) return;
 
   if (u.callback_query) {
     const q = u.callback_query;
@@ -33,21 +40,27 @@ export async function POST(request) {
     if (act === 'kbok' || act === 'kbno') {
       const k = await decideKnowledge(id, act === 'kbok', who);
       await t.answerCallback(q.id, k ? (act === 'kbok' ? 'Opgenomen in de kennisbank' : 'Genegeerd') : 'Al beslist');
-      return ok();
+      return;
     }
+    if (act === 'noop') { await t.answerCallback(q.id, ''); return; }
     const c = await conv.get(id);
-    if (!c) { await t.answerCallback(q.id, 'Gesprek niet gevonden'); return ok(); }
+    if (!c) { await t.answerCallback(q.id, 'Gesprek niet gevonden'); return; }
+    // Eerst de knop bevestigen (anders blijft hij draaien), daarna het werk; de status komt in de knoppen.
+    const label = { take: `🙋 Overgenomen door ${who}`, agent: `🤖 Terug naar de agent (${who})`, done: `✅ Afgehandeld door ${who}` }[act];
+    if (!label) { await t.answerCallback(q.id, ''); return; }
+    await t.answerCallback(q.id, label);
     if (act === 'take') await takeOver(c, who);
     if (act === 'agent') await backToAgent(c, who);
     if (act === 'done') await resolve(c, who);
-    await t.answerCallback(q.id, 'Gelukt');
-    return ok();
+    if (q.message) await t.setButtons(q.message.message_id, controls(c.id, label));
+    return;
   }
 
   // Gewoon bericht in een onderwerp = antwoord aan de klant.
   if (msg && !msg.from?.is_bot && msg.message_thread_id && msg.text && !msg.text.startsWith('/')) {
     const c = await conv.byTopic(b.key, msg.message_thread_id);
-    if (c) await teamReply(c, nameOf(msg.from), msg.text.slice(0, 2000), 'telegram');
+    if (!c) { await t.react(msg.message_id, '🤔'); return; }
+    await teamReply(c, nameOf(msg.from), msg.text.slice(0, 2000), 'telegram');
+    await t.react(msg.message_id, '👍'); // stil teken dat het in de chat van de klant staat
   }
-  return ok();
 }
