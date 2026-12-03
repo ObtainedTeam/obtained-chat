@@ -63,7 +63,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
 
   const S = {
     me: null, role: 'owner', team: [], topics: [], view: 'inbox', inbox: 'active', brand: '', tag: '', q: '',
-    list: [], sel: null, data: null, lastMsg: 0, mode: 'reply', correcting: null, customer: {}, settings: {}, online: null,
+    list: [], sel: null, data: null, lastMsg: 0, mode: 'reply', correcting: null, customer: {}, settings: {},
     seen: new Set(), first: true, aiTab: 'knowledge', setBrand: 'flipnsleep', days: 30, test: [],
   };
   const owner = () => S.role === 'owner';
@@ -98,7 +98,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
 
   async function loadSettings(b) {
     const r = await api('settings', { q: `&brand=${b}` });
-    if (r.settings) { S.settings[b] = r.settings; if (b === 'flipnsleep') S.online = r.online; }
+    if (r.settings) S.settings[b] = r.settings;
   }
 
   // Navigatie
@@ -136,7 +136,6 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
     $('#navTags').innerHTML = used.length ? used.map((t) => `<button class="nav-item" data-tag="${esc(t)}" ${cur(S.tag === t)}>${ic('tag')}<span>${esc(topicName(t))}</span><span class="count">${S.list.filter((c) => (c.tags || []).includes(t) && stateOf(c) !== 'resolved').length || ''}</span></button>`).join('')
       : '<p class="hint" style="padding:4px 8px;margin:0">Verschijnen vanzelf zodra er gesprekken zijn</p>';
     $('#navViews').innerHTML = VIEWS.map(([k, l, i]) => `<button class="nav-item" data-view="${k}" ${cur(S.view === k)}>${ic(i)}<span>${l}</span></button>`).join('');
-    const p = $('#presence'); p.className = `presence${S.online ? ' on' : ''}`; p.textContent = S.online ? 'Team online' : 'Buiten kantooruren';
     $$('[data-inbox]').forEach((b) => (b.onclick = () => { S.view = 'inbox'; S.inbox = b.dataset.inbox; S.tag = ''; route(); }));
     $$('[data-brand]').forEach((b) => (b.onclick = () => { S.brand = b.dataset.brand; S.setBrand = S.brand || S.setBrand; refresh(); route(); }));
     $$('[data-tag]').forEach((b) => (b.onclick = () => { S.view = 'inbox'; S.tag = S.tag === b.dataset.tag ? '' : b.dataset.tag; route(); }));
@@ -167,6 +166,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
     const qs = `${S.brand ? `&brand=${S.brand}` : ''}${S.q ? `&q=${encodeURIComponent(S.q)}` : ''}`;
     const rows = await api('list', { q: qs });
     if (!Array.isArray(rows)) return;
+    for (const c of rows) c.name = c.name || 'Bezoeker';
     for (const c of rows) {
       const k = `${c.id}:${stateOf(c)}`;
       if (!S.seen.has(k)) {
@@ -212,19 +212,21 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
     const r = await api('thread', { q: `&id=${id}` });
     if (id !== S.sel || !r.conversation) return;
     const c = r.conversation;
+    c.name = c.name || 'Bezoeker';
     const newest = Math.max(r.messages.length ? r.messages[r.messages.length - 1].id : 0, ...r.notes.map((n) => 1e12 + n.id));
     const changed = full || newest !== S.lastMsg || !$('#thread');
     S.data = r; S.lastMsg = newest;
     if (changed) renderThread(); else renderHead();
     renderCtx();
-    if (!S.customer[c.id]) { S.customer[c.id] = 'loading'; api('customer', { q: `&id=${c.id}` }).then((x) => { S.customer[c.id] = x; if (S.sel === c.id) renderCtx(); }); }
+    const known = S.customer[c.id];
+    if (c.email && known !== 'loading' && (!known || known.email !== c.email)) { S.customer[c.id] = 'loading'; api('customer', { q: `&id=${c.id}` }).then((x) => { S.customer[c.id] = { ...x, email: c.email }; if (S.sel === c.id) renderCtx(); }); }
   }
 
   function renderHead() {
     const { conversation: c } = S.data;
     const human = c.mode === 'human';
     $('#thHead').innerHTML = `<button class="btn ghost back" id="back" aria-label="Terug">${ic('back')}</button>
-      <div class="th-title"><b>${esc(c.name)}</b><span><span class="mono">${tk(c)}</span> · ${BR[c.brand].name} · ${esc(c.email)}</span></div>
+      <div class="th-title"><b>${esc(c.name)}</b><span><span class="mono">${tk(c)}</span> · ${BR[c.brand].name}${c.email ? ` · ${esc(c.email)}` : ''}</span></div>
       <div class="th-actions">
         <span class="wheel" title="Wie het gesprek voert">${human && c.handled_by ? `<span class="avatar">${esc(initials(c.handled_by))}</span>${esc(c.handled_by)}` : `<span class="avatar ai">AI</span>AI-assistent`}</span>
         <select id="assign" aria-label="Toewijzen"><option value="">Niet toegewezen</option>${S.team.map((t) => `<option ${c.assigned_to === t.name ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
@@ -261,7 +263,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
       <form class="composer ${S.mode === 'note' ? 'note' : ''}" id="cform">
         <div class="c-tabs" role="tablist"><button type="button" class="c-tab" role="tab" data-mode="reply" aria-selected="${S.mode === 'reply'}">Antwoord</button><button type="button" class="c-tab" role="tab" data-mode="note" aria-selected="${S.mode === 'note'}">Interne notitie</button>
         <span class="c-tools"><button type="button" class="btn ghost" id="canned">Standaardantwoord</button><button type="button" class="btn ghost" id="discount">Kortingscode</button></span></div>
-        <div class="c-row"><textarea id="compose" rows="1" placeholder="${S.mode === 'note' ? 'Alleen zichtbaar voor het team' : `Bericht aan ${esc(c.name.split(' ')[0])}`}" aria-label="Bericht"></textarea><button class="send" id="sendBtn" aria-label="Versturen">${ic('send')}</button></div></form>`;
+        <div class="c-row"><textarea id="compose" rows="1" placeholder="${S.mode === 'note' ? 'Alleen zichtbaar voor het team' : `Bericht aan ${esc(String(c.name).split(' ')[0])}`}" aria-label="Bericht"></textarea><button class="send" id="sendBtn" aria-label="Versturen">${ic('send')}</button></div></form>`;
     renderHead();
     const th = $('#thread'); th.scrollTop = th.scrollHeight;
     const ta = $('#compose'); ta.value = keep;
@@ -301,12 +303,18 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMenus(); $('#app').classList.remove('show-ctx', 'show-nav'); } });
 
   // Context: samenvatting, klant, orders, tags, details, eerdere tickets, privacy
+  // Winkelwagen zoals de klant die had bij zijn laatste bericht.
+  function cartHtml(cart) {
+    if (!cart || !cart.items || !cart.items.length) return '<p class="hint">Leeg bij het laatste bericht.</p>';
+    return `<ul class="cart">${cart.items.map((i) => `<li><span>${i.qty}× ${esc(i.name)}${i.variant ? `<small>${esc(i.variant)}</small>` : ''}</span>${i.price ? `<span class="mono">${esc(i.price)}</span>` : ''}</li>`).join('')}</ul>${cart.total ? `<div class="cart-total"><span>Totaal</span><span class="mono">${esc(cart.total)}</span></div>` : ''}${cart.at ? `<p class="hint" style="margin:6px 0 0">Bijgewerkt ${nl.format(new Date(cart.at))}</p>` : ''}`;
+  }
+
   function renderCtx() {
     const { conversation: c, history } = S.data;
     const cu = S.customer[c.id];
     const tags = c.tags || [];
-    let orders = '<p class="hint">Bestellingen laden…</p>', profile = '';
-    if (cu && cu !== 'loading') {
+    let orders = c.email ? '<p class="hint">Bestellingen laden…</p>' : '<p class="hint">De klant heeft nog geen e-mailadres gegeven.</p>', profile = '';
+    if (c.email && cu && cu !== 'loading') {
       if (cu.error) orders = '<p class="hint">Shopify is nu niet bereikbaar.</p>';
       else {
         profile = cu.customer ? `<dl class="kv"><dt>Klant sinds</dt><dd>${nlDay.format(new Date(cu.customer.since))} ${new Date(cu.customer.since).getFullYear()}</dd><dt>Bestellingen</dt><dd class="mono">${cu.customer.orders}</dd><dt>Totaal besteed</dt><dd class="mono">${esc(cu.customer.spent)}</dd>${cu.customer.place ? `<dt>Plaats</dt><dd>${esc(cu.customer.place)}</dd>` : ''}</dl><p style="margin:8px 0 0;font-size:12px"><a href="${esc(cu.customer.url)}" target="_blank" rel="noopener">Klant openen in Shopify</a></p>`
@@ -322,12 +330,13 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
     const allTags = [...new Set([...S.topics, 'unanswered', ...tags])];
     $('#paneCtx').innerHTML = `
       <section class="ctx"><h3>Samenvatting<button class="btn" id="sumBtn">${c.summary ? 'Vernieuwen' : 'Maken'}</button></h3>${c.summary ? `<p class="summary">${esc(c.summary)}</p>` : '<p class="hint">Wordt automatisch gemaakt bij doorzetten.</p>'}${c.handoff_reason ? `<p class="hint" style="margin:8px 0 0">Doorgezet: ${esc(c.handoff_reason)}${c.handoff_category ? ` (${esc(CAT_NL[c.handoff_category] || c.handoff_category)})` : ''}</p>` : ''}</section>
-      <section class="ctx"><h3>Klant</h3><dl class="kv"><dt>Naam</dt><dd>${esc(c.name)}</dd><dt>E-mail</dt><dd>${esc(c.email)}</dd></dl>${profile ? `<div style="margin-top:8px">${profile}</div>` : ''}</section>
+      <section class="ctx"><h3>Klant</h3><dl class="kv"><dt>Naam</dt><dd>${esc(c.name)}</dd><dt>E-mail</dt><dd>${c.email ? esc(c.email) : '<span class="muted">Nog niet gegeven</span>'}</dd></dl>${profile ? `<div style="margin-top:8px">${profile}</div>` : ''}</section>
       <section class="ctx"><h3>Bestellingen</h3>${orders}</section>
+      <section class="ctx"><h3>Winkelwagen</h3>${cartHtml(c.cart)}</section>
       <section class="ctx"><h3>Onderwerpen</h3><div class="chips">${allTags.map((t) => `<button class="chip" data-t="${esc(t)}" aria-pressed="${tags.includes(t)}">${esc(topicName(t))}</button>`).join('')}</div></section>
       <section class="ctx"><h3>Ticket</h3><dl class="kv"><dt>Gestart</dt><dd>${nlDay.format(new Date(c.created_at))}, ${nl.format(new Date(c.created_at))}</dd><dt>Toegewezen</dt><dd>${esc(c.assigned_to || '–')}</dd><dt>Stemming</dt><dd>${esc({ positive: 'Positief', neutral: 'Neutraal', negative: 'Negatief' }[c.sentiment] || '–')}</dd><dt>Beoordeling</dt><dd>${c.csat ? `${c.csat} van 5${c.csat_comment ? ` · ${esc(c.csat_comment)}` : ''}` : '–'}</dd><dt>Gekocht</dt><dd>${c.purchased ? esc(c.order_total || 'Ja') : 'Nee'}</dd><dt>Geverifieerd</dt><dd>${c.verified_order ? `#${esc(c.verified_order)}` : '–'}</dd><dt>Pagina</dt><dd>${c.page_url ? `<a href="${esc(c.page_url)}" target="_blank" rel="noopener">${esc(c.page_url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40))}</a>` : '–'}</dd></dl></section>
       <section class="ctx"><h3>Eerdere tickets</h3>${history.length ? history.map((h) => `<button class="hist" data-id="${h.id}"><b class="mono">${BR[c.brand].code}-${h.ticket_no}</b><span>${nlDay.format(new Date(h.created_at))} · ${h.status === 'resolved' ? 'Opgelost' : 'Open'}${h.summary ? ` · ${esc(h.summary.slice(0, 80))}` : ''}</span></button>`).join('') : '<p class="hint">Geen</p>'}</section>
-      ${owner() ? `<section class="ctx"><h3>Privacy</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="exp">Gegevens exporteren</button><button class="btn danger" id="del">Gegevens verwijderen</button></div></section>` : ''}`;
+      ${owner() && c.email ? `<section class="ctx"><h3>Privacy</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="exp">Gegevens exporteren</button><button class="btn danger" id="del">Gegevens verwijderen</button></div></section>` : ''}`;
     $('#sumBtn').onclick = async (e) => { e.target.disabled = true; e.target.textContent = 'Bezig…'; await api('summarize', { body: { id: c.id } }); loadThread(false); };
     $$('#paneCtx .chip').forEach((b) => (b.onclick = async () => {
       const t = b.dataset.t; const next = tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t];
@@ -435,18 +444,14 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
       bindSeg(viewAI);
       $('#toneForm').onsubmit = async (e) => { e.preventDefault(); const f = new FormData(e.target); await save({ tone: f.get('tone'), boundaries: f.get('boundaries') }); };
     } else if (S.aiTab === 'rules') {
-      const s = st(), oh = s.office_hours;
-      const DN = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
+      const s = st();
       body.innerHTML = `${brandSeg()}<form class="panel form" id="rulesForm"><h2>Altijd doorzetten bij deze woorden</h2><label>Trefwoorden<span class="hint">Komma-gescheiden. Bevat een klantbericht een van deze woorden, dan gaat het ticket naar het team.</span><input name="kw" value="${esc((s.handoff_keywords || []).join(', '))}"></label>
         <p class="hint" style="margin:0">Daarnaast zet de AI zelf door als de klant om een mens vraagt, ontevreden is, het antwoord niet weet, bij retour en refund, en bij problemen met een bestelling.</p>
-        <h2 style="margin-top:12px">Kantooruren</h2><p class="hint" style="margin:-8px 0 0">Buiten deze uren zegt de assistent bij doorzetten dat het team per e-mail reageert.</p>
-        <div class="form-row"><label>Tijdzone<select name="tz">${['Europe/Amsterdam', 'America/New_York', 'America/Chicago', 'America/Los_Angeles', 'America/Toronto'].map((z) => `<option ${oh.tz === z ? 'selected' : ''}>${z}</option>`).join('')}</select></label><div><label>Dagen</label><div class="days" style="margin-top:4px">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button type="button" data-day="${d}" aria-pressed="${oh.days.includes(d)}">${DN[d]}</button>`).join('')}</div></div></div>
-        <div class="form-row"><label>Van<input name="start" type="time" value="${esc(oh.start)}"></label><label>Tot<input name="end" type="time" value="${esc(oh.end)}"></label></div>${owner() ? '<div><button class="btn primary">Opslaan</button></div>' : ''}</form>`;
+        <p class="hint" style="margin:0">Na doorzetten ziet de klant een timer van 15 minuten. Antwoordt niemand binnen die tijd, dan hoort de klant dat het antwoord per e-mail komt en krijgen jullie een melding in Telegram.</p>${owner() ? '<div><button class="btn primary">Opslaan</button></div>' : ''}</form>`;
       bindSeg(viewAI);
-      $$('[data-day]').forEach((b) => (b.onclick = () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true')));
       $('#rulesForm').onsubmit = async (e) => {
         e.preventDefault(); const f = new FormData(e.target);
-        await save({ handoff_keywords: String(f.get('kw')).split(',').map((x) => x.trim()).filter(Boolean), office_hours: { tz: f.get('tz'), start: f.get('start'), end: f.get('end'), days: $$('[data-day][aria-pressed="true"]').map((b) => +b.dataset.day) } });
+        await save({ handoff_keywords: String(f.get('kw')).split(',').map((x) => x.trim()).filter(Boolean)});
       };
     } else if (S.aiTab === 'test') {
       body.innerHTML = `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${brandSeg()}<span class="hint">Praat met de assistent zoals een klant. Er wordt niets opgeslagen en orders zijn uitgeschakeld.</span><button class="btn ghost" id="testReset" style="margin-left:auto">Opnieuw</button></div>

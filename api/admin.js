@@ -5,7 +5,7 @@ import { db, conv } from '../lib/db.js';
 import { brand, BRANDS } from '../lib/brands.js';
 import { teamReply, takeOver, backToAgent, resolve, decideKnowledge, assign } from '../lib/actions.js';
 import { customerContext } from '../lib/shopify.js';
-import { getSettings, saveSettings, DEFAULTS, withinOfficeHours } from '../lib/settings.js';
+import { getSettings, saveSettings, DEFAULTS } from '../lib/settings.js';
 import { runAgent } from '../lib/agent.js';
 import { summarize, TOPICS } from '../lib/insights.js';
 import { clean } from '../lib/http.js';
@@ -98,7 +98,7 @@ export async function GET(request) {
     const b = brandKey(q('brand'));
     if (!b) return out({ error: 'brand' }, 400);
     const s = await getSettings(b);
-    return out({ settings: s, defaults: DEFAULTS, online: withinOfficeHours(s.office_hours) });
+    return out({ settings: s, defaults: DEFAULTS });
   }
 
   if (action === 'analytics') {

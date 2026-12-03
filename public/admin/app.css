@@ -77,9 +77,6 @@ label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-w
 .side { background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 12px 8px; overflow-y: auto; min-height: 0; }
 .side-top { display: flex; align-items: center; gap: 8px; padding: 8px 8px 16px; }
 .side-title { font-weight: 600; font-size: 15px; }
-.presence { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--t3); }
-.presence::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--t3); }
-.presence.on::before { background: var(--ok); }
 .nav-label { font-size: 12px; font-weight: 500; color: var(--t3); padding: 24px 8px 4px; }
 .nav-group { display: flex; flex-direction: column; gap: 2px; }
 .nav-item { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border: 0; border-radius: var(--r-s); background: transparent;
@@ -183,6 +180,11 @@ label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-w
 .order { border: 1px solid var(--line); border-radius: var(--r-m); padding: 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; margin-bottom: 8px; }
 .order-top { display: flex; justify-content: space-between; gap: 8px; }
 .order-top b { font-weight: 600; }
+.cart { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.cart li { display: flex; justify-content: space-between; gap: 8px; }
+.cart li span:first-child { min-width: 0; }
+.cart small { display: block; color: var(--t3); font-size: 12px; }
+.cart-total { display: flex; justify-content: space-between; border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; font-size: 13px; font-weight: 600; }
 .order ul { margin: 0; padding-left: 16px; color: var(--t2); }
 .order .links { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; }
 .order a, .ctx a { color: var(--accent); text-decoration: none; }
@@ -235,9 +237,6 @@ label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-w
 .kb-item .meta { font-size: 12px; color: var(--t3); }
 .test-chat { display: flex; flex-direction: column; height: 520px; border: 1px solid var(--line); border-radius: var(--r-l); overflow: hidden; background: var(--bg); }
 .test-chat .thread { padding: 16px; }
-.days { display: flex; gap: 4px; }
-.days button { width: 36px; height: 32px; border-radius: var(--r-s); border: 1px solid var(--line-2); background: var(--card); font-size: 12px; }
-.days button[aria-pressed="true"] { background: var(--t1); color: var(--bg); border-color: transparent; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--t1); color: var(--bg); padding: 10px 16px; border-radius: 20px; font-size: 13px; z-index: 50; animation: rise .16s var(--ease); }
 
 @media (max-width: 1280px) { .app { grid-template-columns: 216px 300px minmax(0,1fr) 288px; } .app.no-ctx { grid-template-columns: 216px 300px minmax(0,1fr); } .app.wide-view { grid-template-columns: 216px minmax(0,1fr); } }
