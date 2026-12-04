@@ -149,8 +149,19 @@ export async function GET(request) {
     const days = Math.min(365, Math.max(1, parseInt(q('days') || '30', 10)));
     const f = { created_at: `gte.${new Date(Date.now() - days * 864e5).toISOString()}`, limit: '5000', select: 'brand,status,handoff_at,first_team_at,resolved_at,created_at,tags,csat,purchased,purchase_amount,purchase_currency,message_count,handoff_category' };
     if (brandKey(q('brand'))) f.brand = `eq.${q('brand')}`;
-    const rows = (await db.select('conversations', f)).filter((r) => r.message_count > 0);
+    f.select += ',page_url';
+    const rows = (await db.select('conversations', f)).filter((r) => r.message_count > 0 && !String(r.page_url || '').startsWith('social:'));
     const n = rows.length;
+    // Mail en social: wat de agent zelf beantwoordde, wat naar het team ging en wat ruis was.
+    const since = new Date(Date.now() - days * 864e5).toISOString();
+    const bf = brandKey(q('brand')) ? { brand: `eq.${q('brand')}` } : {};
+    const [mails, socials] = await Promise.all([
+      db.select('emails', { ...bf, created_at: `gte.${since}`, limit: '5000', select: 'status,kind,handled_by,category' }).catch(() => []),
+      db.select('social_items', { ...bf, received_at: `gte.${since}`, limit: '5000', select: 'channel,status,handled_by,sentiment' }).catch(() => []),
+    ]);
+    const mailReal = mails.filter((m) => m.kind !== 'noise' && m.status !== 'noise');
+    const mailStats = { total: mailReal.length, noise: mails.length - mailReal.length, agent: mailReal.filter((m) => m.status === 'sent' && m.handled_by === 'agent').length, team: mailReal.filter((m) => m.status === 'sent' && m.handled_by && m.handled_by !== 'agent').length, drafts: mailReal.filter((m) => m.status === 'draft').length, open: mailReal.filter((m) => m.status === 'handoff' || m.status === 'new').length };
+    const socialStats = { total: socials.length, agent: socials.filter((x) => x.status === 'replied' && x.handled_by === 'agent').length, team: socials.filter((x) => x.status === 'replied' && x.handled_by && x.handled_by !== 'agent').length, ignored: socials.filter((x) => x.status === 'ignored').length, open: socials.filter((x) => x.status === 'handoff' || x.status === 'draft').length, negative: socials.filter((x) => x.sentiment === 'negative').length, byChannel: socials.reduce((o, x) => ((o[x.channel] = (o[x.channel] || 0) + 1), o), {}) };
     const handed = rows.filter((r) => r.handoff_at);
     const resp = handed.filter((r) => r.first_team_at).map((r) => (new Date(r.first_team_at) - new Date(r.handoff_at)) / 60e3).filter((m) => m >= 0).sort((a, b) => a - b);
     const rated = rows.filter((r) => r.csat);
@@ -171,6 +182,7 @@ export async function GET(request) {
       revenue, topics: Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 10),
       handoffReasons: Object.entries(handed.reduce((o, r) => ((o[r.handoff_category || 'other'] = (o[r.handoff_category || 'other'] || 0) + 1), o), {})),
       byDay: Object.entries(byDay).map(([day, v]) => ({ day, ...v })),
+      mail: mailStats, social: socialStats,
     });
   }
 

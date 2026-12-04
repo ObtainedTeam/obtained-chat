@@ -411,7 +411,11 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
       <div class="grid-2">
         <div class="panel"><h2>Omzet uit chat</h2><dl class="kv" style="grid-template-columns:160px 1fr"><dt>Omzet</dt><dd class="mono">${esc(rev)}</dd><dt>Conversie</dt><dd class="mono">${pct(a.conversion)}</dd><dt>Aankopen</dt><dd class="mono">${a.purchases}</dd></dl><p class="hint" style="margin:12px 0 0">Een aankoop telt mee als de klant binnen 30 dagen na de chat bestelt met hetzelfde e-mailadres.</p></div>
         <div class="panel"><h2>Waarom doorgezet</h2>${a.handoffReasons.length ? `<div class="bars">${a.handoffReasons.sort((x, y) => y[1] - x[1]).map(([t, n]) => `<div class="bar"><span>${esc(CAT_NL[t] || t)}</span><span class="n">${n}</span><div class="track"><div class="fill" style="width:${(n / hmax) * 100}%"></div></div></div>`).join('')}</div>` : '<p class="hint">Nog niets doorgezet</p>'}</div>
-      </div>`;
+      </div>
+      ${a.mail || a.social ? `<div class="grid-2">
+        <div class="panel"><h2>Mail</h2><dl class="kv" style="grid-template-columns:200px 1fr"><dt>Klantmails</dt><dd class="mono">${a.mail.total}</dd><dt>Zelf beantwoord door AI</dt><dd class="mono">${a.mail.agent}</dd><dt>Beantwoord door team</dt><dd class="mono">${a.mail.team}</dd><dt>Concepten klaar</dt><dd class="mono">${a.mail.drafts}</dd><dt>Nog open</dt><dd class="mono">${a.mail.open}</dd><dt>Ruis weggefilterd</dt><dd class="mono">${a.mail.noise}</dd></dl></div>
+        <div class="panel"><h2>Social</h2><dl class="kv" style="grid-template-columns:200px 1fr"><dt>Berichten en reacties</dt><dd class="mono">${a.social.total}</dd><dt>Zelf beantwoord door AI</dt><dd class="mono">${a.social.agent}${a.social.total ? ` (${pct(a.social.agent / a.social.total)})` : ''}</dd><dt>Beantwoord door team</dt><dd class="mono">${a.social.team}</dd><dt>Nog open</dt><dd class="mono">${a.social.open}</dd><dt>Genegeerd (spam, emoji)</dt><dd class="mono">${a.social.ignored}</dd><dt>Negatieve toon</dt><dd class="mono">${a.social.negative}</dd>${Object.entries(a.social.byChannel).map(([k, n]) => `<dt>${esc({ ig_dm: 'Instagram DM', ig_comment: 'Instagram reactie', fb_dm: 'Facebook bericht', fb_comment: 'Facebook reactie' }[k] || k)}</dt><dd class="mono">${n}</dd>`).join('')}</dl></div>
+      </div>` : ''}`;
   }
 
   async function viewAI() {
