@@ -6,6 +6,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const BR = { flipnsleep: { dot: 'fns', name: "flip'nsleep", code: 'FNS' }, bugaway: { dot: 'ba', name: 'Bug Away', code: 'BA' } };
   const ICONS = {
+    social: '<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8v.5z"/>',
     mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-10 6L2 7"/>',
     inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
     bot: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>',
@@ -66,7 +67,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
     me: null, role: 'owner', team: [], topics: [], view: 'inbox', inbox: 'active', brand: '', tag: '', q: '',
     list: [], sel: null, data: null, lastMsg: 0, mode: 'reply', correcting: null, customer: {}, settings: {},
     seen: new Set(), first: true, aiTab: 'knowledge', setBrand: 'flipnsleep', days: 30, test: [],
-    mailStatus: 'todo', mailCat: '', mailSel: null,
+    mailStatus: 'todo', mailCat: '', mailSel: null, socStatus: 'todo', socChannel: '', socSel: null,
   };
   const owner = () => S.role === 'owner';
 
@@ -92,7 +93,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
     const setN = () => { n.innerHTML = `${ic('bell')}<span>${'Notification' in window && Notification.permission === 'granted' ? 'Meldingen staan aan' : 'Meldingen aanzetten'}</span>`; };
     setN(); n.onclick = async () => { if ('Notification' in window) { await Notification.requestPermission(); setN(); } };
     await Promise.all(Object.keys(BR).map(loadSettings));
-    if (location.hash === '#mail') { S.view = 'mail'; history.replaceState(null, '', location.pathname); }
+    if (location.hash === '#mail' || location.hash === '#social') { S.view = location.hash.slice(1); history.replaceState(null, '', location.pathname); }
     renderNav(); route();
     await refresh();
     setInterval(() => S.view === 'inbox' && refresh(), 5000);
@@ -109,7 +110,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
     ['active', 'Alle actieve', 'inbox'], ['open', 'Bij de AI', 'bot'], ['waiting', 'Wachtend op team', 'clock'],
     ['mine', 'Aan mij toegewezen', 'user'], ['unassigned', 'Niet toegewezen', 'userx'], ['resolved', 'Opgelost', 'check'], ['bought', 'Gekocht', 'bag'],
   ];
-  const VIEWS = [['mail', 'Mail', 'mail'], ['analytics', 'Analytics', 'chart'], ['ai', 'AI en kennis', 'brain'], ['widget', 'Chatwidget', 'widget'], ['admin', 'Beheer', 'settings']];
+  const VIEWS = [['mail', 'Mail', 'mail'], ['social', 'Social', 'social'], ['analytics', 'Analytics', 'chart'], ['ai', 'AI en kennis', 'brain'], ['widget', 'Chatwidget', 'widget'], ['admin', 'Beheer', 'settings']];
   const stateOf = (c) => (c.status === 'resolved' ? 'resolved' : c.status === 'handoff' || c.mode === 'human' ? 'waiting' : 'open');
   function filtered() {
     return S.list.filter((c) => {
@@ -154,6 +155,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
     renderNav();
     if (S.view === 'inbox') { renderList(); if (S.sel) loadThread(true); else { $('#paneMain').innerHTML = `<div class="empty">${S.list.length ? 'Kies een ticket' : 'Nog geen tickets'}</div>`; $('#paneCtx').innerHTML = ''; } }
     else if (S.view === 'mail') viewMail();
+    else if (S.view === 'social') viewSocial();
     else if (S.view === 'analytics') viewAnalytics();
     else if (S.view === 'ai') viewAI();
     else if (S.view === 'widget') viewWidget();
@@ -533,6 +535,56 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
     $('#mailNoise').onclick = async () => { const x = await api('mail_noise', { body: { id } }); if (x.ok) done('Gemarkeerd als ruis'); };
   }
 
+  // Social: DM's en reacties op Instagram en Facebook.
+  const SOC_ST_NL = { draft: 'Concept klaar', handoff: 'Vraag aan team', new: 'Nieuw', replied: 'Beantwoord', ignored: 'Genegeerd' };
+  async function viewSocial() {
+    const sb = S.brand || S.setBrand;
+    const extra = `<div class="seg" role="group" aria-label="Status">${[['todo', 'Te doen'], ['replied', 'Beantwoord'], ['ignored', 'Genegeerd']].map(([k, l]) => `<button type="button" data-ss="${k}" aria-pressed="${S.socStatus === k}">${l}</button>`).join('')}</div>`;
+    const body = shell('Social', `${S.brand ? BR[S.brand].name : 'Beide merken'} · Instagram en Facebook`, extra);
+    $$('[data-ss]').forEach((b) => (b.onclick = () => { S.socStatus = b.dataset.ss; S.socSel = null; viewSocial(); }));
+    body.innerHTML = '<p class="hint">Laden…</p>';
+    const r = await api('socials', { q: `&status=${S.socStatus}${S.brand ? `&brand=${S.brand}` : ''}${S.socChannel ? `&channel=${S.socChannel}` : ''}` });
+    if (S.view !== 'social' || !r.rows) return;
+    const linked = Object.fromEntries((r.accounts || []).map((a) => [a.brand, a]));
+    const st = S.settings[sb] || {};
+    const conn = ['flipnsleep', 'bugaway'].map((k) => linked[k]
+      ? `<span class="chip"><span class="dot ${BR[k].dot}"></span>${esc(linked[k].page_name || '')}${linked[k].ig_username ? ` · @${esc(linked[k].ig_username)}` : ''}</span>`
+      : owner() && r.metaReady ? `<button class="btn" data-mconnect="${k}" type="button">Koppel Meta ${BR[k].name}</button>` : `<span class="chip">${BR[k].name} niet gekoppeld</span>`).join('');
+    body.innerHTML = `<div class="mail-top"><div class="chips">${conn}</div>
+        ${owner() ? `<label class="switch"><input type="checkbox" id="socAuto" ${st.social_autoreply !== false ? 'checked' : ''}><span>Agent antwoordt zelf (${BR[sb].name})</span></label>` : ''}</div>
+      <div class="chips" role="group" aria-label="Kanaal"><button class="chip" data-sc="" aria-pressed="${!S.socChannel}">Alle kanalen</button>${Object.entries(r.channels).map(([k, l]) => `<button class="chip" data-sc="${k}" aria-pressed="${S.socChannel === k}">${l}</button>`).join('')}</div>
+      <div class="mail-grid"><div class="panel mail-list">${r.rows.length ? r.rows.map((m) => `<button class="row" data-soc="${m.id}" aria-current="${S.socSel === m.id}">
+          <span class="dot ${BR[m.brand].dot}"></span><span class="name">${esc(m.author_name || r.channels[m.channel])}</span><span class="time">${when(m.received_at)}</span>
+          <span class="sub"><span class="tagline">${esc((m.text || '').slice(0, 90))}</span></span>
+          <span class="sub"><span>${r.channels[m.channel]}</span><span>${SOC_ST_NL[m.status] || m.status}</span>${m.sentiment === 'negative' ? '<span>Ontevreden</span>' : ''}</span></button>`).join('')
+        : `<div class="empty">${Object.keys(linked).length ? 'Niets in deze lijst' : 'Koppel eerst Meta'}</div>`}</div>
+      <div class="panel mail-detail" id="socDetail"><div class="empty">Kies een bericht</div></div></div>`;
+    $$('[data-sc]').forEach((b) => (b.onclick = () => { S.socChannel = b.dataset.sc; viewSocial(); }));
+    $$('[data-soc]').forEach((b) => (b.onclick = () => { S.socSel = +b.dataset.soc; $$('[data-soc]').forEach((x) => x.setAttribute('aria-current', x === b)); openSocial(S.socSel); }));
+    $$('[data-mconnect]').forEach((b) => (b.onclick = async () => { const x = await api('meta_connect', { body: { brand: b.dataset.mconnect } }); if (x.url) location.href = x.url; }));
+    if ($('#socAuto')) $('#socAuto').onchange = async (e) => { const s0 = S.setBrand; S.setBrand = sb; await save({ social_autoreply: e.target.checked }); S.setBrand = s0; };
+    if (S.socSel) openSocial(S.socSel);
+  }
+  async function openSocial(id) {
+    const box = $('#socDetail');
+    box.innerHTML = '<p class="hint">Laden…</p>';
+    const r = await api('social', { q: `&id=${id}` });
+    if (!r.item || S.socSel !== id) return;
+    const m = r.item;
+    const open = ['draft', 'handoff', 'new'].includes(m.status);
+    const hist = (r.thread || []).filter((t) => t.id !== m.id).map((t) => `<div class="mail-body">${esc(t.text || '')}${t.reply ? `<div class="hint">Wij: ${esc(t.reply)}</div>` : ''}</div>`).join('');
+    box.innerHTML = `<div class="mail-head"><b>${esc(m.author_name || 'Onbekend')}</b><span class="muted">${esc(r.item.channel.replace('_', ' '))} · ${nlDay.format(new Date(m.received_at))}, ${nl.format(new Date(m.received_at))}</span></div>
+      ${m.reason ? `<p class="summary">${esc(m.reason)}</p>` : ''}${hist}
+      <div class="mail-body">${linkify(m.text || '')}</div>
+      ${m.replied_at ? `<div class="mail-sent"><span class="hint">Beantwoord door ${esc(m.handled_by === 'agent' ? 'de agent' : m.handled_by || '')}, ${nlDay.format(new Date(m.replied_at))} ${nl.format(new Date(m.replied_at))}</span><div class="mail-body">${linkify(m.reply || '')}</div></div>` : ''}
+      ${open ? `<label class="mail-reply">${m.replied_at ? 'Vervolgantwoord' : 'Antwoord'}<span class="hint">${m.status === 'handoff' ? 'De agent wist het antwoord niet. Typ het antwoord, of antwoord in Telegram op het vastgezette bericht.' : 'Voorstel van de agent. Zo gaat het de deur uit.'}</span><textarea id="socText" rows="6">${m.replied_at ? '' : esc(m.reply || '')}</textarea></label>
+        <div class="mail-actions"><button class="btn primary" id="socSend" type="button">Versturen</button><button class="btn" id="socIgnore" type="button">Geen antwoord nodig</button></div>` : ''}`;
+    if (!open) return;
+    const done = (msg) => { toast(msg); S.socSel = null; viewSocial(); };
+    $('#socSend').onclick = async (e) => { e.target.disabled = true; e.target.textContent = 'Versturen…'; const x = await api('social_send', { body: { id, text: $('#socText').value } }); if (x.ok) done('Verstuurd'); else { toast(x.error || 'Versturen mislukt'); e.target.disabled = false; e.target.textContent = 'Versturen'; } };
+    $('#socIgnore').onclick = async () => { const x = await api('social_ignore', { body: { id } }); if (x.ok) done('Gemarkeerd als afgehandeld'); };
+  }
+
   async function save(patch) {
     const r = await api('settings', { body: { brand: S.setBrand, patch } });
     if (r.settings) { S.settings[S.setBrand] = r.settings; toast('Opgeslagen'); }
@@ -585,7 +637,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
       e.target.disabled = true; $('#setupOut').textContent = 'Controleren…';
       const r = await api('setup', { body: {} });
       const nm = { flipnsleep: "flip'nsleep", bugaway: 'Bug Away' };
-      $('#setupOut').innerHTML = Object.entries(r).filter(([k]) => nm[k]).map(([k, v]) => `<p style="margin:0 0 6px"><b>${nm[k]}</b>: Telegram ${esc(v.telegram)} · Shopify ${esc(v.shopify)}${v.shopifyWebhook ? ` · orderwebhook ${esc(v.shopifyWebhook)}` : ''} · Brevo ${esc(v.brevo)}</p>`).join('');
+      $('#setupOut').innerHTML = Object.entries(r).filter(([k]) => nm[k]).map(([k, v]) => `<p style="margin:0 0 6px"><b>${nm[k]}</b>: Telegram ${esc(v.telegram)} · Shopify ${esc(v.shopify)}${v.shopifyWebhook ? ` · orderwebhook ${esc(v.shopifyWebhook)}` : ''} · Brevo ${esc(v.brevo)}</p>`).join('') + (r.meta ? `<p style="margin:0">Meta-webhooks: ${esc(r.meta)}</p>` : '');
       e.target.disabled = false;
     };
     $('#aForm').onsubmit = async (e) => { e.preventDefault(); await save({ canned: readList('canned'), discounts: readList('disc'), webhook_url: e.target.webhook.value.trim() }); };

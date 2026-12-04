@@ -3,6 +3,7 @@
 import { brand } from '../lib/brands.js';
 import { db, conv } from '../lib/db.js';
 import { sendTeamAnswer } from '../lib/mailagent.js';
+import { sendTeamReply } from '../lib/socialagent.js';
 import { tg, controls } from '../lib/telegram.js';
 import { teamReply, takeOver, backToAgent, resolve, decideKnowledge } from '../lib/actions.js';
 
@@ -60,6 +61,13 @@ async function handle(b, u) {
   // Antwoord (reply) op een mailvraag in "Mail en social": de agent maakt er een mail van en verstuurt hem.
   const replied = msg?.reply_to_message?.message_id;
   if (msg && !msg.from?.is_bot && replied && msg.text && !msg.text.startsWith('/')) {
+    const srow = await db.one('social_items', { brand: `eq.${b.key}`, tg_message_id: `eq.${replied}` });
+    if (srow) {
+      if (srow.status === 'replied' && srow.handled_by !== 'agent') { await t.react(msg.message_id, '👌'); return; }
+      try { await sendTeamReply(b, srow, msg.text.slice(0, 2000), nameOf(msg.from), { polish: true }); await t.react(msg.message_id, '👍'); }
+      catch (e) { console.error('social reply', e.message); await t.react(msg.message_id, '🤔'); }
+      return;
+    }
     const row = await db.one('emails', { brand: `eq.${b.key}`, tg_message_id: `eq.${replied}` });
     if (row) {
       if (row.status === 'sent') { await t.react(msg.message_id, '👌'); return; }

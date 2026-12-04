@@ -10,9 +10,12 @@ import { runSetup } from '../lib/setup.js';
 import { runAgent } from '../lib/agent.js';
 import { summarize, TOPICS } from '../lib/insights.js';
 import { clean } from '../lib/http.js';
+import { tg } from '../lib/telegram.js';
 import { authUrl, googleCreds, sendReply, label } from '../lib/gmail.js';
 import { sendTeamAnswer, learnStyle, unpinFor, MAIL_CATEGORIES } from '../lib/mailagent.js';
 import { sign } from '../lib/crypt.js';
+import { loginUrl, metaApp } from '../lib/meta.js';
+import { sendTeamReply, CHANNELS } from '../lib/socialagent.js';
 
 const out = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
@@ -56,6 +59,23 @@ export async function GET(request) {
     if (MAIL_CATEGORIES.includes(q('category'))) f.category = `eq.${q('category')}`;
     const [rows, accounts] = await Promise.all([db.select('emails', f), db.select('mail_accounts', { select: 'brand,email,last_check,connected_at' })]);
     return out({ rows, accounts, categories: MAIL_CATEGORIES, google: Object.fromEntries(Object.keys(BRANDS).map((k) => [k, Boolean(googleCreds(brand(k)).id && googleCreds(brand(k)).secret)])) });
+  }
+  // Social: DM's en reacties per merk en kanaal.
+  if (action === 'socials') {
+    const f = { order: 'received_at.desc', limit: '200', select: 'id,brand,channel,author_name,text,received_at,category,sentiment,status,reason,reply,handled_by,replied_at' };
+    if (brandKey(q('brand'))) f.brand = `eq.${q('brand')}`;
+    if (q('channel') in CHANNELS) f.channel = `eq.${q('channel')}`;
+    const st = q('status');
+    if (st === 'todo') f.status = 'in.(draft,handoff,new)';
+    else if (['replied', 'ignored'].includes(st)) f.status = `eq.${st}`;
+    const [rows, accounts] = await Promise.all([db.select('social_items', f), db.select('social_accounts', { select: 'brand,page_name,ig_username,connected_at' })]);
+    return out({ rows, accounts, channels: CHANNELS, metaReady: Boolean(metaApp().id && metaApp().secret) });
+  }
+  if (action === 'social') {
+    const row = await db.one('social_items', { id: `eq.${parseInt(q('id'), 10) || 0}` });
+    if (!row) return out({ error: 'not found' }, 404);
+    const thread = row.channel.endsWith('_dm') ? await db.select('social_items', { brand: `eq.${row.brand}`, thread_id: `eq.${row.thread_id}`, order: 'received_at.asc', select: 'id,text,reply,received_at,status' }) : [];
+    return out({ item: row, thread });
   }
   if (action === 'mail') {
     const row = await db.one('emails', { id: `eq.${parseInt(q('id'), 10) || 0}` });
@@ -236,6 +256,28 @@ export async function POST(request) {
     if (!googleCreds(b).id) return out({ error: `Zet eerst ${b.ticketPrefix}_GOOGLE_CLIENT_ID en _SECRET in Vercel` }, 400);
     const u = new URL(request.url);
     return out({ url: authUrl(b, `${u.protocol}//${u.host}/api/google`, sign(`${b.key}|${Date.now()}`)) });
+  }
+  if (action === 'meta_connect') {
+    if (!owner) return out({ error: 'forbidden' }, 403);
+    const b = brand(brandKey(body.brand));
+    if (!b) return out({ error: 'brand' }, 400);
+    if (!metaApp().id) return out({ error: 'Zet eerst META_APP_ID en META_APP_SECRET in Vercel' }, 400);
+    const u = new URL(request.url);
+    return out({ url: loginUrl(`${u.protocol}//${u.host}/api/meta`, sign(`${b.key}|${Date.now()}|`)) });
+  }
+  if (['social_send', 'social_ignore'].includes(action)) {
+    const row = await db.one('social_items', { id: `eq.${parseInt(body.id, 10) || 0}` });
+    if (!row) return out({ error: 'not found' }, 404);
+    const b = brand(row.brand);
+    if (action === 'social_send') {
+      const text = clean(body.text, 2000);
+      if (!text) return out({ error: 'empty' }, 400);
+      try { await sendTeamReply(b, row, text, me.name); } catch (e) { return out({ error: e.message }, 502); }
+      return out({ ok: true });
+    }
+    await db.update('social_items', { id: `eq.${row.id}` }, { status: 'ignored', handled_by: me.name });
+    if (row.tg_message_id) await tg(b).unpin(row.tg_message_id);
+    return out({ ok: true });
   }
   if (action === 'mail_learn') {
     if (!owner) return out({ error: 'forbidden' }, 403);
