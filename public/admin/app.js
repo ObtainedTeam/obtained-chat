@@ -637,7 +637,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
       e.target.disabled = true; $('#setupOut').textContent = 'Controleren…';
       const r = await api('setup', { body: {} });
       const nm = { flipnsleep: "flip'nsleep", bugaway: 'Bug Away' };
-      $('#setupOut').innerHTML = Object.entries(r).filter(([k]) => nm[k]).map(([k, v]) => `<p style="margin:0 0 6px"><b>${nm[k]}</b>: Telegram ${esc(v.telegram)} · Shopify ${esc(v.shopify)}${v.shopifyWebhook ? ` · orderwebhook ${esc(v.shopifyWebhook)}` : ''} · Brevo ${esc(v.brevo)}</p>`).join('') + (r.meta ? `<p style="margin:0">Meta-webhooks: ${esc(r.meta)}</p>` : '');
+      $('#setupOut').innerHTML = Object.entries(r).filter(([k]) => nm[k]).map(([k, v]) => `<p style="margin:0 0 6px"><b>${nm[k]}</b>: Telegram ${esc(v.telegram)} · Shopify ${esc(v.shopify)}${v.shopifyWebhook ? ` · orderwebhook ${esc(v.shopifyWebhook)}` : ''} · Brevo ${esc(v.brevo)}</p>`).join('') + (r.meta ? `<p style="margin:0">Meta-webhooks: ${esc(r.meta)}</p>` : '') + (r.metaStatus ? `<p style="margin:6px 0 0;font-size:13px">${Object.entries(typeof r.metaStatus === 'string' ? { status: r.metaStatus } : r.metaStatus).map(([k, v]) => `${esc(k)}: ${esc(v)}`).join('<br>')}</p>` : '');
       e.target.disabled = false;
     };
     $('#aForm').onsubmit = async (e) => { e.preventDefault(); await save({ canned: readList('canned'), discounts: readList('disc'), webhook_url: e.target.webhook.value.trim() }); };
