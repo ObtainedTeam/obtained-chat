@@ -67,7 +67,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
     me: null, role: 'owner', team: [], topics: [], view: 'inbox', inbox: 'active', brand: '', tag: '', q: '',
     list: [], sel: null, data: null, lastMsg: 0, mode: 'reply', correcting: null, customer: {}, settings: {},
     seen: new Set(), first: true, aiTab: 'knowledge', setBrand: 'flipnsleep', days: 30, test: [],
-    mailStatus: 'todo', mailCat: '', mailSel: null, socStatus: 'todo', socChannel: '', socSel: null,
+    mailStatus: 'todo', mailCat: '', mailSel: null, socStatus: 'all', socChannel: '', socSel: null,
   };
   const owner = () => S.role === 'owner';
 
@@ -543,7 +543,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
   const SOC_ST_NL = { draft: 'Concept klaar', handoff: 'Vraag aan team', new: 'Nieuw', replied: 'Beantwoord', ignored: 'Genegeerd' };
   async function viewSocial() {
     const sb = S.brand || S.setBrand;
-    const extra = `<div class="seg" role="group" aria-label="Status">${[['todo', 'Te doen'], ['replied', 'Beantwoord'], ['ignored', 'Genegeerd']].map(([k, l]) => `<button type="button" data-ss="${k}" aria-pressed="${S.socStatus === k}">${l}</button>`).join('')}</div>`;
+    const extra = `<div class="seg" role="group" aria-label="Status">${[['all', 'Alles'], ['todo', 'Te doen'], ['replied', 'Beantwoord'], ['ignored', 'Genegeerd']].map(([k, l]) => `<button type="button" data-ss="${k}" aria-pressed="${S.socStatus === k}">${l}</button>`).join('')}</div>`;
     const body = shell('Social', `${S.brand ? BR[S.brand].name : 'Beide merken'} · Instagram en Facebook`, extra);
     $$('[data-ss]').forEach((b) => (b.onclick = () => { S.socStatus = b.dataset.ss; S.socSel = null; viewSocial(); }));
     body.innerHTML = '<p class="hint">Laden…</p>';
@@ -561,7 +561,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js
           <span class="dot ${BR[m.brand].dot}"></span><span class="name">${esc(m.author_name || r.channels[m.channel])}</span><span class="time">${when(m.received_at)}</span>
           <span class="sub"><span class="tagline">${esc((m.text || '').slice(0, 90))}</span></span>
           <span class="sub"><span>${r.channels[m.channel]}</span><span>${SOC_ST_NL[m.status] || m.status}</span>${m.sentiment === 'negative' ? '<span>Ontevreden</span>' : ''}</span></button>`).join('')
-        : `<div class="empty">${Object.keys(linked).length ? 'Niets in deze lijst' : 'Koppel eerst Meta'}</div>`}</div>
+        : `<div class="empty">${Object.keys(linked).length ? (S.socStatus === 'todo' ? 'Niets te doen: alles is beantwoord' : 'Niets in deze lijst') : 'Koppel eerst Meta'}</div>`}</div>
       <div class="panel mail-detail" id="socDetail"><div class="empty">Kies een bericht</div></div></div>`;
     $$('[data-sc]').forEach((b) => (b.onclick = () => { S.socChannel = b.dataset.sc; viewSocial(); }));
     $$('[data-soc]').forEach((b) => (b.onclick = () => { S.socSel = +b.dataset.soc; $$('[data-soc]').forEach((x) => x.setAttribute('aria-current', x === b)); openSocial(S.socSel); }));
